@@ -131,8 +131,13 @@ async function update(){
  if(busy)return;busy=true;
  try{
   const s=$('symbol').value;
-  const [a,t]=await Promise.all([candles(s,'1m',1000),api(`/api/v3/ticker/24hr?symbol=${s}`)]);
-  const a5=analyze(aggregate(a,5)),a15=analyze(aggregate(a,15)),a1=analyze(a);
+  const [a,a5raw,a15raw,t]=await Promise.all([
+   candles(s,'1m',300),
+   candles(s,'5m',100),
+   candles(s,'15m',100),
+   api(`/api/v3/ticker/24hr?symbol=${s}`)
+  ]);
+  const a5=analyze(a5raw),a15=analyze(a15raw),a1=analyze(a);
   if(!a1||!a5||!a15)throw Error('Недостаточно свечей для анализа');
   latest={symbol:s,a,a1,a5,a15};
   const price=a.at(-1).c,chg=+t.priceChangePercent;
