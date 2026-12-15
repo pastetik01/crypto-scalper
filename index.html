@@ -57,7 +57,17 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
    <div class="metric"><span>Тренд 15m</span><b id="trend15">—</b></div><div class="metric"><span>MACD</span><b id="macd">—</b></div>
   </div>
  </div>
- <div class="card"><h2>Факторы подтверждения</h2><div id="factors" class="status">Ожидание анализа</div><div class="status" id="risk">Уровни риска появятся после анализа.</div></div>
+ <div class="card">
+  <h2>Факторы подтверждения</h2>
+  <div id="factors" class="status">Ожидание анализа</div>
+  <h2>Сила сигнала</h2>
+  <div id="strength" class="status">
+    Ожидание анализа
+  </div>
+  <div class="status" id="risk">
+    Уровни риска появятся после анализа.
+  </div>
+</div>
 </section>
 <section class="card">
  <div class="row" style="justify-content:space-between"><h2>Глобальный сканер Binance Spot</h2><button id="scan">Сканировать</button></div>
@@ -87,7 +97,37 @@ async function loadSelected(){let sym=$('symbol').value,interval=$('interval').v
 try{let [ks,t,b,k5,k15]=await Promise.all([get(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=120`),get(`/api/v3/ticker/price?symbol=${sym}`),get(`/api/v3/ticker/bookTicker?symbol=${sym}`),get(`/api/v3/klines?symbol=${sym}&interval=5m&limit=100`),get(`/api/v3/klines?symbol=${sym}&interval=15m&limit=100`)]);if(sym!==$('symbol').value)return;
 state.klines=closed(ks);state.ticker=t;state.book=b;let a=analyze(state.klines),a5=analyze(closed(k5)),a15=analyze(closed(k15));$('price').textContent=fmt(+t.price);let spr=(+b.askPrice-(+b.bidPrice))/(+b.askPrice)*100;$('spread').textContent=spr.toFixed(4)+'%';$('rsi').textContent=a? a.r.toFixed(1):'—';$('score').textContent=a?`${a.up}/8`:'—';$('trend1').textContent=a?.trend||'—';$('trend5').textContent=a5?.trend||'—';$('trend15').textContent=a15?.trend||'—';$('macd').textContent=a?(a.mac>0?'Положительный':'Отрицательный'):'—';
 let decision='WAIT',reason='Недостаточно согласованных условий';if(a&&a5&&a15){if(a.up>=6&&a5.trend==='UP'&&a15.trend==='UP')decision='BUY';else if(a.down>=6&&a5.trend==='DOWN'&&a15.trend==='DOWN')decision='SELL';else reason='Нет подтверждения на 5m и 15m';}
-$('decision').textContent=decision;$('decision').className='signal '+decision.toLowerCase();$('reason').textContent=reason;$('factors').innerHTML=a?`EMA 9/21/50: ${a.checks[0]&&a.checks[1]?'бычий':'неполное совпадение'}<br>Цена / VWAP: ${a.checks[2]?'выше':'ниже'}<br>MACD: ${a.mac>0?'положительный':'отрицательный'}<br>Объём: ${a.checks[7]?'выше среднего':'не выше среднего'}`:'Недостаточно свечей';$('risk').textContent=a?`Ориентир ATR и стоп-уровень не рассчитаны в этой облегчённой версии. Цена последней закрытой свечи: ${fmt(a.price)}.`:'Уровни риска появятся после анализа.';draw(state.klines);$('updated').textContent='Обновлено '+new Date().toLocaleTimeString();setStatus(`Данные ${sym} получены · ${new Date().toLocaleTimeString()}`,'ok');
+$('decision').textContent=decision;let confirmed = decision === 'BUY' ? (a?.up ?? 0) :
+                decision === 'SELL' ? (a?.down ?? 0) :
+                Math.max(a?.up ?? 0, a?.down ?? 0);
+
+let strength = 'Слабый';
+if (confirmed >= 6) strength = 'Сильный';
+else if (confirmed >= 4) strength = 'Средний';
+
+let aligned = !!(a && a5 && a15 &&
+              a.trend !== 'SIDE' &&
+              a.trend === a5.trend &&
+              a5.trend === a15.trend);
+
+$('strength').innerHTML = `
+  DIL0DIL1
+                decision === 'SELL' ? a?.down : 0;
+
+let strength = 'Слабый';
+if (confirmed >= 6) strength = 'Сильный';
+else if (confirmed >= 4) strength = 'Средний';
+
+let aligned = a && a5 && a15 &&
+              a.trend === a5.trend &&
+              a5.trend === a15.trend;
+
+$('strength').innerHTML = `
+  <b>${decision === 'WAIT' ? 'Нет сигнала' : strength}</b><br>
+  Подтверждено факторов: ${confirmed ?? 0} из 8<br>
+  Совпадение трендов 1m / 5m / 15m:
+  ${aligned ? 'Да' : 'Нет'}
+`;$('decision').className='signal '+decision.toLowerCase();$('reason').textContent=reason;$('factors').innerHTML=a?`EMA 9/21/50: ${a.checks[0]&&a.checks[1]?'бычий':'неполное совпадение'}<br>Цена / VWAP: ${a.checks[2]?'выше':'ниже'}<br>MACD: ${a.mac>0?'положительный':'отрицательный'}<br>Объём: ${a.checks[7]?'выше среднего':'не выше среднего'}`:'Недостаточно свечей';$('risk').textContent=a?`Ориентир ATR и стоп-уровень не рассчитаны в этой облегчённой версии. Цена последней закрытой свечи: ${fmt(a.price)}.`:'Уровни риска появятся после анализа.';draw(state.klines);$('updated').textContent='Обновлено '+new Date().toLocaleTimeString();setStatus(`Данные ${sym} получены · ${new Date().toLocaleTimeString()}`,'ok');
 let key=sym+decision+state.klines.at(-1)?.t;if(decision!=='WAIT'&&key!==state.lastLogged){state.lastLogged=key;addJournal(sym,decision,a?.up,+t.price)}
 }catch(e){setStatus(`Ошибка загрузки ${sym}: ${e.message}`,'bad');$('reason').textContent='Нет актуальных данных. Сигнал не использовать.';$('decision').textContent='WAIT';$('decision').className='signal wait';}}
 function addJournal(sym,d,s,p){let body=$('journal');if(body.textContent.includes('Пока нет'))body.innerHTML='';let tr=document.createElement('tr');[new Date().toLocaleTimeString(),sym,d,`${s}/8`,fmt(p)].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.prepend(tr)}
