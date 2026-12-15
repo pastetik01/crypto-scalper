@@ -410,9 +410,9 @@ async function runBacktest() {
     const p15 = btPrepare(fifteen);
 
     let pointer5 = 0;
-    let pointer15 = 0;
-    let pending = null;
-    let position = null;
+   let pending = null;
+let position = null;
+let lastSignal = null;
 
     let equity = 1000;
     let peak = 1000;
@@ -510,7 +510,9 @@ async function runBacktest() {
       const a15 = btAnalyzeAt(p15, pointer15 - 1);
 
       if (a && a5 && a15) {
-       if (
+let currentSignal = null;
+
+if (
   a.up >= 7 &&
   a5.trend === 'UP' &&
   a15.trend === 'UP' &&
@@ -519,7 +521,7 @@ async function runBacktest() {
   a.ema9 > a.ema21 &&
   a.ema21 > a.ema50
 ) {
-  pending = 'BUY';
+  currentSignal = 'BUY';
 } else if (
   a.down >= 7 &&
   a5.trend === 'DOWN' &&
@@ -529,6 +531,14 @@ async function runBacktest() {
   a.ema9 < a.ema21 &&
   a.ema21 < a.ema50
 ) {
+  currentSignal = 'SELL';
+}
+
+if (currentSignal && currentSignal !== lastSignal) {
+  pending = currentSignal;
+}
+
+lastSignal = currentSignal; {
   pending = 'SELL';
 }
         }
