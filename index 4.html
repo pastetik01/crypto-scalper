@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Crypto Scalper Pro — исправленная версия</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#111d30;--panel2:#0d1829;--line:#24344d;--txt:#e8eef8;--muted:#91a2ba;--green:#22c58b;--red:#ff667a;--yellow:#f4c66a;--blue:#69a7ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#08111f,#0b1424);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:18px 16px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#08111fee;backdrop-filter:blur(12px);z-index:5}
+h1{font-size:20px;margin:0 0 5px}small,.muted{color:var(--muted)}main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:160px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}select,input,button{font:inherit;color:var(--txt);background:#0a1526;border:1px solid #30435f;border-radius:9px;padding:11px;min-height:42px}
+button{background:#1b65c9;border:0;font-weight:650}button.secondary{background:#24354e}button:disabled{opacity:.5}
+select{width:100%}.status{font-size:13px;color:var(--muted);padding:8px 0}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-right:7px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.metric{background:var(--panel2);padding:11px;border-radius:10px;min-width:0}.metric b{display:block;font-size:19px;margin-top:5px;overflow-wrap:anywhere}.metric span{color:var(--muted);font-size:12px}
+h2{font-size:16px;margin:0 0 12px}.signal{font-size:25px;font-weight:800}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:var(--yellow)}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}tr.selected{background:#19304d}
+.tablewrap{overflow-x:auto}canvas{width:100%;height:230px;display:block;background:#0a1526;border-radius:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:5px 9px;color:var(--muted);font-size:12px}
+.note{font-size:12px;line-height:1.5;color:var(--muted)}.error{color:var(--red)}.good{color:var(--green)}
+@media(max-width:650px){main{padding:10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.card{padding:12px}header{padding:14px 12px}}
+</style>
+</head>
+<body>
+<header><h1>CRYPTO SCALPER PRO</h1><small>Binance Spot · синхронизированные график, индикаторы и сигналы</small><div class="status" id="status"><i class="dot"></i>Инициализация…</div></header>
+<main>
+<section class="card">
+ <div class="row">
+  <div class="grow"><label for="symbol">Торговая пара</label><select id="symbol">
+   <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option><option>LINKUSDT</option><option>AVAXUSDT</option><option>TRXUSDT</option>
+  </select></div>
+  <div class="grow"><label for="interval">Таймфрейм графика</label><select id="interval"><option value="1m">1 минута</option><option value="5m">5 минут</option><option value="15m">15 минут</option></select></div>
+  <div><label>&nbsp;</label><button id="refresh">Обновить</button></div>
+ </div>
+ <div class="status" id="pairStatus">Выбранная пара: BTCUSDT</div>
+ <div class="metrics">
+  <div class="metric"><span>Последняя цена</span><b id="price">—</b></div>
+  <div class="metric"><span>RSI 14 · 1m</span><b id="rsi">—</b></div>
+  <div class="metric"><span>Индекс факторов</span><b id="score">—</b></div>
+  <div class="metric"><span>Спред</span><b id="spread">—</b></div>
+ </div>
+</section>
+<section class="card">
+ <div class="row" style="justify-content:space-between"><h2 id="chartTitle">BTCUSDT · 1m</h2><span class="pill" id="updated">Ожидание данных</span></div>
+ <canvas id="chart" width="1000" height="360" aria-label="Свечной график"></canvas>
+ <div class="note">График и индикаторы всегда используют одну выбранную пару. Сигнал рассчитывается по закрытым свечам 1m, подтверждения — по 5m и 15m. Последняя незакрытая свеча не используется в расчёте.</div>
+</section>
+<section class="grid2">
+ <div class="card">
+  <h2>Решение модели</h2><div class="signal wait" id="decision">WAIT</div>
+  <div class="status" id="reason">Загрузка данных…</div>
+  <div class="metrics" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
+   <div class="metric"><span>Тренд 1m</span><b id="trend1">—</b></div><div class="metric"><span>Тренд 5m</span><b id="trend5">—</b></div>
+   <div class="metric"><span>Тренд 15m</span><b id="trend15">—</b></div><div class="metric"><span>MACD</span><b id="macd">—</b></div>
+  </div>
+ </div>
+ <div class="card"><h2>Факторы подтверждения</h2><div id="factors" class="status">Ожидание анализа</div><div class="status" id="risk">Уровни риска появятся после анализа.</div></div>
+</section>
+<section class="card">
+ <div class="row" style="justify-content:space-between"><h2>Глобальный сканер Binance Spot</h2><button id="scan">Сканировать</button></div>
+ <div class="row"><div class="grow"><label for="minVol">Мин. оборот 24ч, USDT</label><input id="minVol" type="number" value="5000000" min="0"></div><div class="grow"><label for="maxSpread">Макс. спред, %</label><input id="maxSpread" type="number" value="0.15" min="0" step="0.01"></div></div>
+ <div class="status" id="scanStatus">Сканер ещё не запускался.</div>
+ <div class="tablewrap"><table><thead><tr><th>Монета</th><th>Цена</th><th>Оборот 24ч</th><th>Спред %</th><th>Сигнал</th><th>Факторы</th></tr></thead><tbody id="scanRows"><tr><td colspan="6">Нажмите «Сканировать».</td></tr></tbody></table></div>
+</section>
+<section class="card"><h2>Журнал сигналов этой вкладки</h2><div class="tablewrap"><table><thead><tr><th>Время</th><th>Пара</th><th>Сигнал</th><th>Факторы</th><th>Цена</th></tr></thead><tbody id="journal"><tr><td colspan="5">Пока нет сигналов.</td></tr></tbody></table></div></section>
+<div class="note">Только публичные рыночные данные Binance Spot. Приложение не подключено к аккаунту и не размещает ордера. Баллы — число совпавших условий, а не вероятность прибыли. Это экспериментальный инструмент, не инвестиционная рекомендация. Проверяйте стратегию на истории и в paper-режиме с комиссиями и проскальзыванием.</div>
+</main>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const state={symbol:'BTCUSDT',interval:'1m',klines:[],ticker:null,book:null,streams:[],socket:null,scanTimer:null,lastLogged:'',busy:false};
+const base='https://api.binance.com';
+function setStatus(msg,kind=''){ $('status').innerHTML=`<i class="dot ${kind}"></i>${msg}`; }
+function fmt(v){if(!Number.isFinite(v))return '—';return v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:2}):v>=1?v.toFixed(4):v.toFixed(6)}
+async function get(path){let r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error(`Binance HTTP ${r.status}`);return r.json()}
+function closed(arr){return arr.slice(0,-1).map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}
+function ema(vals,n){let k=2/(n+1),out=[],e=vals[0];for(let i=0;i<vals.length;i++){e=i?vals[i]*k+e*(1-k):vals[i];out.push(e)}return out}
+function rsi(vals,n=14){if(vals.length<n+1)return NaN;let g=0,l=0;for(let i=vals.length-n;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+g/l)}
+function analyze(candles){if(candles.length<55)return null;let c=candles.map(x=>x.c),e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),r=rsi(c),mac=ema(c,12).at(-1)-ema(c,26).at(-1),sig=ema(ema(c,12).map((v,i)=>v-ema(c,26)[i]),9).at(-1),vwap=candles.slice(-20).reduce((s,x)=>s+((x.h+x.l+x.c)/3)*x.v,0)/(candles.slice(-20).reduce((s,x)=>s+x.v,0)||1);
+let up=0,down=0;let checks=[e9.at(-1)>e21.at(-1),e21.at(-1)>e50.at(-1),c.at(-1)>vwap,mac>sig,r>52&&r<72,r>50,c.at(-1)>c.at(-2),candles.at(-1).v>candles.slice(-11,-1).reduce((s,x)=>s+x.v,0)/10];
+checks.forEach(x=>{if(x)up++;else down++});let trend=up>=5?'UP':down>=5?'DOWN':'SIDE';return {r,mac,trend,up,down,checks,price:c.at(-1),e9:e9.at(-1),e21:e21.at(-1),e50:e50.at(-1),vwap};}
+function draw(candles){let cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1526';ctx.fillRect(0,0,w,h);if(!candles.length)return;let data=candles.slice(-65),lo=Math.min(...data.map(x=>x.l)),hi=Math.max(...data.map(x=>x.h)),pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;let y=v=>h-22-(v-lo)/(hi-lo)*(h-44),step=w/data.length;ctx.strokeStyle='#263750';ctx.lineWidth=1;for(let i=0;i<5;i++){let yy=22+i*(h-44)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}data.forEach((d,i)=>{let x=i*step+step/2,green=d.c>=d.o;ctx.strokeStyle=green?'#22c58b':'#ff667a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(d.h));ctx.lineTo(x,y(d.l));ctx.stroke();let top=y(Math.max(d.o,d.c)),bot=y(Math.min(d.o,d.c));ctx.fillRect(x-step*.28,top,Math.max(2,step*.56),Math.max(2,bot-top))});}
+async function loadSelected(){let sym=$('symbol').value,interval=$('interval').value;state.symbol=sym;state.interval=interval;$('pairStatus').textContent=`Выбранная пара: ${sym}`;$('chartTitle').textContent=`${sym} · ${interval}`;setStatus(`Загрузка ${sym}…`);
+try{let [ks,t,b,k5,k15]=await Promise.all([get(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=120`),get(`/api/v3/ticker/price?symbol=${sym}`),get(`/api/v3/ticker/bookTicker?symbol=${sym}`),get(`/api/v3/klines?symbol=${sym}&interval=5m&limit=100`),get(`/api/v3/klines?symbol=${sym}&interval=15m&limit=100`)]);if(sym!==$('symbol').value)return;
+state.klines=closed(ks);state.ticker=t;state.book=b;let a=analyze(state.klines),a5=analyze(closed(k5)),a15=analyze(closed(k15));$('price').textContent=fmt(+t.price);let spr=(+b.askPrice-(+b.bidPrice))/(+b.askPrice)*100;$('spread').textContent=spr.toFixed(4)+'%';$('rsi').textContent=a? a.r.toFixed(1):'—';$('score').textContent=a?`${a.up}/8`:'—';$('trend1').textContent=a?.trend||'—';$('trend5').textContent=a5?.trend||'—';$('trend15').textContent=a15?.trend||'—';$('macd').textContent=a?(a.mac>0?'Положительный':'Отрицательный'):'—';
+let decision='WAIT',reason='Недостаточно согласованных условий';if(a&&a5&&a15){if(a.up>=6&&a5.trend==='UP'&&a15.trend==='UP')decision='BUY';else if(a.down>=6&&a5.trend==='DOWN'&&a15.trend==='DOWN')decision='SELL';else reason='Нет подтверждения на 5m и 15m';}
+$('decision').textContent=decision;$('decision').className='signal '+decision.toLowerCase();$('reason').textContent=reason;$('factors').innerHTML=a?`EMA 9/21/50: ${a.checks[0]&&a.checks[1]?'бычий':'неполное совпадение'}<br>Цена / VWAP: ${a.checks[2]?'выше':'ниже'}<br>MACD: ${a.mac>0?'положительный':'отрицательный'}<br>Объём: ${a.checks[7]?'выше среднего':'не выше среднего'}`:'Недостаточно свечей';$('risk').textContent=a?`Ориентир ATR и стоп-уровень не рассчитаны в этой облегчённой версии. Цена последней закрытой свечи: ${fmt(a.price)}.`:'Уровни риска появятся после анализа.';draw(state.klines);$('updated').textContent='Обновлено '+new Date().toLocaleTimeString();setStatus(`Данные ${sym} получены · ${new Date().toLocaleTimeString()}`,'ok');
+let key=sym+decision+state.klines.at(-1)?.t;if(decision!=='WAIT'&&key!==state.lastLogged){state.lastLogged=key;addJournal(sym,decision,a?.up,+t.price)}
+}catch(e){setStatus(`Ошибка загрузки ${sym}: ${e.message}`,'bad');$('reason').textContent='Нет актуальных данных. Сигнал не использовать.';$('decision').textContent='WAIT';$('decision').className='signal wait';}}
+function addJournal(sym,d,s,p){let body=$('journal');if(body.textContent.includes('Пока нет'))body.innerHTML='';let tr=document.createElement('tr');[new Date().toLocaleTimeString(),sym,d,`${s}/8`,fmt(p)].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.prepend(tr)}
+async function scan(){if(state.busy)return;state.busy=true;$('scanStatus').textContent='Сканирование ликвидных USDT-пар…';try{let [tick,books,info]=await Promise.all([get('/api/v3/ticker/24hr'),get('/api/v3/ticker/bookTicker'),get('/api/v3/exchangeInfo')]);let tradable=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));let bm=new Map(books.map(b=>[b.symbol,b]));let min=+$('minVol').value,max=+$('maxSpread').value;let candidates=tick.filter(t=>tradable.has(t.symbol)&&+t.quoteVolume>=min).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,60);let rows=[];for(let t of candidates){let b=bm.get(t.symbol);if(!b||!+b.askPrice||!+b.bidPrice)continue;let sp=(+b.askPrice- +b.bidPrice)/(+b.askPrice)*100;if(sp>max)continue;rows.push({sym:t.symbol,price:+t.lastPrice,vol:+t.quoteVolume,sp})}rows=rows.slice(0,20);let html='';for(let r of rows){let sig='WAIT',score='—';if(r.sym===state.symbol){let a=analyze(state.klines);if(a){score=`${a.up}/8`;if(a.up>=6)sig='BUY';else if(a.down>=6)sig='SELL'}}html+=`<tr class="${r.sym===state.symbol?'selected':''}" data-sym="${r.sym}"><td>${r.sym}</td><td>${fmt(r.price)}</td><td>${(r.vol/1e6).toFixed(1)}M</td><td>${r.sp.toFixed(4)}%</td><td class="${sig.toLowerCase()}">${sig}</td><td>${score}</td></tr>`}
+$('scanRows').innerHTML=html||'<tr><td colspan="6">Нет пар, подходящих под фильтры.</td></tr>';$('scanRows').querySelectorAll('tr[data-sym]').forEach(tr=>tr.addEventListener('click',()=>{$('symbol').value=tr.dataset.sym;loadSelected()}));$('scanStatus').textContent=`Найдено пар: ${rows.length}. Нажмите строку, чтобы открыть пару.`}catch(e){$('scanStatus').textContent='Ошибка сканера: '+e.message}finally{state.busy=false}}
+$('symbol').addEventListener('change',loadSelected);$('interval').addEventListener('change',loadSelected);$('refresh').addEventListener('click',loadSelected);$('scan').addEventListener('click',scan);
+loadSelected();scan();setInterval(()=>{loadSelected()},15000);setInterval(()=>{scan()},120000);
+})();
+</script>
+</body></html>
