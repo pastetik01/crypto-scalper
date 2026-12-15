@@ -97,7 +97,26 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
   </div>
   <div id="btDetails" class="status">Здесь появятся результаты тестирования.</div>
 </section>
-<div class="note">Только публичные рыночные данные Binance Spot. Приложение не подключено к аккаунту и не размещает ордера. Баллы — число совпавших условий, а не вероятность прибыли. Это экспериментальный инструмент, не инвестиционная рекомендация. Проверяйте стратегию на истории и в paper-режиме с комиссиями и проскальзыванием.</div>
+<div class="note">Только публичные рыночные данные Binance Spot. Приложение не подключено к аккаунту и не размещает ордера. Баллы — число совпавших условий, а не вероятность прибыли. Это экспериментальный инструмент, не инвестиционная рекомендация. Проверяйте стратегию на истории и в paper-режиме с комиссиями и проскальзыванием.</div>  <label>Проскальзывание за сторону, %</label>
+  <input id="btSlip" type="number" value="0.05">
+
+  <label>Take Profit, %</label>
+  <input id="btTP" type="number" value="0.5">
+
+  <label>Stop Loss, %</label>
+  <input id="btSL" type="number" value="0.3">
+
+  <button id="runBacktest">Запустить Backtest</button>
+
+  <div id="btStatus">Ожидание запуска.</div>
+
+  <p>Сделок: <b id="btTrades">—</b></p>
+  <p>Win Rate: <b id="btWin">—</b></p>
+  <p>Чистый PnL: <b id="btPnl">—</b></p>
+  <p>Макс. просадка: <b id="btDD">—</b></p>
+
+  <div id="btDetails">Здесь появятся результаты.</div>
+</section>
 </main>
 <script>
 (() => {
