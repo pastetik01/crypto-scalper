@@ -314,7 +314,15 @@ function btAnalyzeAt(p, i) {
   if (up >= 5 && up > down) trend = 'UP';
   else if (down >= 5 && down > up) trend = 'DOWN';
 
-  return { up, down, trend };
+  return {
+  up,
+  down,
+  trend,
+  rsi: r,
+  ema9: p.e9[i],
+  ema21: p.e21[i],
+  ema50: p.e50[i]
+};
 }
 
 async function runBacktest() {
