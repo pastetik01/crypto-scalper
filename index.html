@@ -502,16 +502,27 @@ async function runBacktest() {
       const a15 = btAnalyzeAt(p15, pointer15 - 1);
 
       if (a && a5 && a15) {
-        if (a.up >= 6 &&
-            a5.trend === 'UP' &&
-            a15.trend === 'UP') {
-          pending = 'BUY';
-        } else if (
-          a.down >= 6 &&
-          a5.trend === 'DOWN' &&
-          a15.trend === 'DOWN'
-        ) {
-          pending = 'SELL';
+       if (
+  a.up >= 7 &&
+  a5.trend === 'UP' &&
+  a15.trend === 'UP' &&
+  a.rsi >= 55 &&
+  a.rsi <= 68 &&
+  a.ema9 > a.ema21 &&
+  a.ema21 > a.ema50
+) {
+  pending = 'BUY';
+} else if (
+  a.down >= 7 &&
+  a5.trend === 'DOWN' &&
+  a15.trend === 'DOWN' &&
+  a.rsi <= 45 &&
+  a.rsi >= 32 &&
+  a.ema9 < a.ema21 &&
+  a.ema21 < a.ema50
+) {
+  pending = 'SELL';
+}
         }
       }
     }
