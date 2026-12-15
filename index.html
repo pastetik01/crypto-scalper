@@ -304,19 +304,21 @@ function btAnalyzeAt(p, i) {
 
 async function runBacktest() {
   const button = $('runBacktest');
-  button.disabled = true;
 
   try {
+    const ids = [
+      'runBacktest','symbol','btDays','btFee','btSlip',
+      'btTP','btSL','btStatus','btTrades','btWin',
+      'btPnl','btDD','btDetails'
+    ];
+
+    for (const id of ids) {
+      if (!$(id)) throw Error('Не найден элемент: ' + id);
+    }
+
+    button.disabled = true;
+
     const symbol = $('symbol').value;
-   for (const id of [
-  'btDays','btFee','btSlip','btTP','btSL',
-  'btStatus','btTrades','btWin','btPnl','btDD','btDetails',
-  'runBacktest','symbol'
-]) {
-  if (!$(id)) {
-    throw Error('Не найден HTML-элемент: ' + id);
-  }
-}
     const days = Math.min(90, Math.max(1, Number($('btDays').value)));
     const fee = Number($('btFee').value) / 100;
     const slip = Number($('btSlip').value) / 100;
