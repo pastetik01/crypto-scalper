@@ -100,7 +100,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
     </div>
     <div>
       <label>&nbsp;</label>
-      <button id="runBacktest">Запустить Backtest</button>
+     <button type="button" id="runBacktest">Запустить Backtest</button>
     </div>
   </div>
   <div id="btStatus" class="status">Ожидание запуска.</div>
@@ -615,7 +615,10 @@ let key=sym+decision+state.klines.at(-1)?.t;if(decision!=='WAIT'&&key!==state.la
 function addJournal(sym,d,s,p){let body=$('journal');if(body.textContent.includes('Пока нет'))body.innerHTML='';let tr=document.createElement('tr');[new Date().toLocaleTimeString(),sym,d,`${s}/8`,fmt(p)].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.prepend(tr)}
 async function scan(){if(state.busy)return;state.busy=true;$('scanStatus').textContent='Сканирование ликвидных USDT-пар…';try{let [tick,books,info]=await Promise.all([get('/api/v3/ticker/24hr'),get('/api/v3/ticker/bookTicker'),get('/api/v3/exchangeInfo')]);let tradable=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));let bm=new Map(books.map(b=>[b.symbol,b]));let min=+$('minVol').value,max=+$('maxSpread').value;let candidates=tick.filter(t=>tradable.has(t.symbol)&&+t.quoteVolume>=min).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,60);let rows=[];for(let t of candidates){let b=bm.get(t.symbol);if(!b||!+b.askPrice||!+b.bidPrice)continue;let sp=(+b.askPrice- +b.bidPrice)/(+b.askPrice)*100;if(sp>max)continue;rows.push({sym:t.symbol,price:+t.lastPrice,vol:+t.quoteVolume,sp})}rows=rows.slice(0,20);let html='';for(let r of rows){let sig='WAIT',score='—';if(r.sym===state.symbol){let a=analyze(state.klines);if(a){score=`${a.up}/8`;if(a.up>=6)sig='BUY';else if(a.down>=6)sig='SELL'}}html+=`<tr class="${r.sym===state.symbol?'selected':''}" data-sym="${r.sym}"><td>${r.sym}</td><td>${fmt(r.price)}</td><td>${(r.vol/1e6).toFixed(1)}M</td><td>${r.sp.toFixed(4)}%</td><td class="${sig.toLowerCase()}">${sig}</td><td>${score}</td></tr>`}
 $('scanRows').innerHTML=html||'<tr><td colspan="6">Нет пар, подходящих под фильтры.</td></tr>';$('scanRows').querySelectorAll('tr[data-sym]').forEach(tr=>tr.addEventListener('click',()=>{$('symbol').value=tr.dataset.sym;loadSelected()}));$('scanStatus').textContent=`Найдено пар: ${rows.length}. Нажмите строку, чтобы открыть пару.`}catch(e){$('scanStatus').textContent='Ошибка сканера: '+e.message}finally{state.busy=false}}
-$('runBacktest').addEventListener('click',runBacktest);
+$('runBacktest').addEventListener('click', () => {
+  $('btStatus').textContent = 'Кнопка нажата. Запускаю Backtest…';
+  runBacktest();
+});
  $('symbol').addEventListener('change',loadSelected);$('interval').addEventListener('change',loadSelected);$('refresh').addEventListener('click',loadSelected);$('scan').addEventListener('click',scan);
 loadSelected();scan();setInterval(()=>{loadSelected()},15000);setInterval(()=>{scan()},120000);
 })();
