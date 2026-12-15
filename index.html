@@ -89,9 +89,81 @@ async function get(path){let r=await fetch(base+path,{cache:'no-store'});if(!r.o
 function closed(arr){return arr.slice(0,-1).map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}
 function ema(vals,n){let k=2/(n+1),out=[],e=vals[0];for(let i=0;i<vals.length;i++){e=i?vals[i]*k+e*(1-k):vals[i];out.push(e)}return out}
 function rsi(vals,n=14){if(vals.length<n+1)return NaN;let g=0,l=0;for(let i=vals.length-n;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+g/l)}
-function analyze(candles){if(candles.length<55)return null;let c=candles.map(x=>x.c),e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),r=rsi(c),mac=ema(c,12).at(-1)-ema(c,26).at(-1),sig=ema(ema(c,12).map((v,i)=>v-ema(c,26)[i]),9).at(-1),vwap=candles.slice(-20).reduce((s,x)=>s+((x.h+x.l+x.c)/3)*x.v,0)/(candles.slice(-20).reduce((s,x)=>s+x.v,0)||1);
-let up=0,down=0;let checks=[e9.at(-1)>e21.at(-1),e21.at(-1)>e50.at(-1),c.at(-1)>vwap,mac>sig,r>52&&r<72,r>50,c.at(-1)>c.at(-2),candles.at(-1).v>candles.slice(-11,-1).reduce((s,x)=>s+x.v,0)/10];
-checks.forEach(x=>{if(x)up++;else down++});let trend=up>=5?'UP':down>=5?'DOWN':'SIDE';return {r,mac,trend,up,down,checks,price:c.at(-1),e9:e9.at(-1),e21:e21.at(-1),e50:e50.at(-1),vwap};}
+function analyze(candles){
+  if(candles.length<55)return null;
+
+  let c=candles.map(x=>x.c);
+  let e9=ema(c,9);
+  let e21=ema(c,21);
+  let e50=ema(c,50);
+  let r=rsi(c);
+
+  let mac=ema(c,12).at(-1)-ema(c,26).at(-1);
+  let macSeries=ema(c,12).map((v,i)=>v-ema(c,26)[i]);
+  let sig=ema(macSeries,9).at(-1);
+
+  let recent=candles.slice(-20);
+  let volumeAverage=candles.slice(-11,-1)
+    .reduce((s,x)=>s+x.v,0)/10;
+
+  let vwap=recent.reduce(
+    (s,x)=>s+((x.h+x.l+x.c)/3)*x.v,0
+  )/(recent.reduce((s,x)=>s+x.v,0)||1);
+
+  let price=c.at(-1);
+  let previous=c.at(-2);
+  let volumeAboveAverage=candles.at(-1).v>volumeAverage;
+
+  // 8 независимых бычьих условий
+  let bullChecks=[
+    e9.at(-1)>e21.at(-1),
+    e21.at(-1)>e50.at(-1),
+    price>vwap,
+    mac>sig,
+    r>52&&r<72,
+    r>50,
+    price>previous,
+    volumeAboveAverage&&price>previous
+  ];
+
+  // 8 независимых медвежьих условий
+  let bearChecks=[
+    e9.at(-1)<e21.at(-1),
+    e21.at(-1)<e50.at(-1),
+    price<vwap,
+    mac<sig,
+    r<48&&r>28,
+    r<50,
+    price<previous,
+    volumeAboveAverage&&price<previous
+  ];
+
+  let up=bullChecks.filter(Boolean).length;
+  let down=bearChecks.filter(Boolean).length;
+
+  let trend='SIDE';
+
+  if(up>=5&&up>down){
+    trend='UP';
+  }else if(down>=5&&down>up){
+    trend='DOWN';
+  }
+
+  return {
+    r,
+    mac,
+    trend,
+    up,
+    down,
+    checks:bullChecks,
+    bearChecks,
+    price,
+    e9:e9.at(-1),
+    e21:e21.at(-1),
+    e50:e50.at(-1),
+    vwap
+  };
+}
 function draw(candles){let cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1526';ctx.fillRect(0,0,w,h);if(!candles.length)return;let data=candles.slice(-65),lo=Math.min(...data.map(x=>x.l)),hi=Math.max(...data.map(x=>x.h)),pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;let y=v=>h-22-(v-lo)/(hi-lo)*(h-44),step=w/data.length;ctx.strokeStyle='#263750';ctx.lineWidth=1;for(let i=0;i<5;i++){let yy=22+i*(h-44)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}data.forEach((d,i)=>{let x=i*step+step/2,green=d.c>=d.o;ctx.strokeStyle=green?'#22c58b':'#ff667a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(d.h));ctx.lineTo(x,y(d.l));ctx.stroke();let top=y(Math.max(d.o,d.c)),bot=y(Math.min(d.o,d.c));ctx.fillRect(x-step*.28,top,Math.max(2,step*.56),Math.max(2,bot-top))});}
 async function loadSelected(){let sym=$('symbol').value,interval=$('interval').value;state.symbol=sym;state.interval=interval;$('pairStatus').textContent=`Выбранная пара: ${sym}`;$('chartTitle').textContent=`${sym} · ${interval}`;setStatus(`Загрузка ${sym}…`);
 try{let [ks,t,b,k5,k15]=await Promise.all([get(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=120`),get(`/api/v3/ticker/price?symbol=${sym}`),get(`/api/v3/ticker/bookTicker?symbol=${sym}`),get(`/api/v3/klines?symbol=${sym}&interval=5m&limit=100`),get(`/api/v3/klines?symbol=${sym}&interval=15m&limit=100`)]);if(sym!==$('symbol').value)return;
