@@ -76,6 +76,27 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
  <div class="tablewrap"><table><thead><tr><th>Монета</th><th>Цена</th><th>Оборот 24ч</th><th>Спред %</th><th>Сигнал</th><th>Факторы</th></tr></thead><tbody id="scanRows"><tr><td colspan="6">Нажмите «Сканировать».</td></tr></tbody></table></div>
 </section>
 <section class="card"><h2>Журнал сигналов этой вкладки</h2><div class="tablewrap"><table><thead><tr><th>Время</th><th>Пара</th><th>Сигнал</th><th>Факторы</th><th>Цена</th></tr></thead><tbody id="journal"><tr><td colspan="5">Пока нет сигналов.</td></tr></tbody></table></div></section>
+ <label for="btTP">Take Profit, %</label>
+      <input id="btTP" type="number" value="0.5" min="0.01" step="0.05">
+    </div>
+    <div class="grow">
+      <label for="btSL">Stop Loss, %</label>
+      <input id="btSL" type="number" value="0.3" min="0.01" step="0.05">
+    </div>
+    <div>
+      <label>&nbsp;</label>
+      <button id="runBacktest">Запустить Backtest</button>
+    </div>
+  </div>
+  <div id="btStatus" class="status">Ожидание запуска.</div>
+  <div class="metrics">
+    <div class="metric"><span>Сделок</span><b id="btTrades">—</b></div>
+    <div class="metric"><span>Win Rate</span><b id="btWin">—</b></div>
+    <div class="metric"><span>Чистый PnL</span><b id="btPnl">—</b></div>
+    <div class="metric"><span>Макс. просадка</span><b id="btDD">—</b></div>
+  </div>
+  <div id="btDetails" class="status">Здесь появятся результаты тестирования.</div>
+</section>
 <div class="note">Только публичные рыночные данные Binance Spot. Приложение не подключено к аккаунту и не размещает ордера. Баллы — число совпавших условий, а не вероятность прибыли. Это экспериментальный инструмент, не инвестиционная рекомендация. Проверяйте стратегию на истории и в paper-режиме с комиссиями и проскальзыванием.</div>
 </main>
 <script>
@@ -165,7 +186,356 @@ function analyze(candles){
   };
 }
 function draw(candles){let cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1526';ctx.fillRect(0,0,w,h);if(!candles.length)return;let data=candles.slice(-65),lo=Math.min(...data.map(x=>x.l)),hi=Math.max(...data.map(x=>x.h)),pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;let y=v=>h-22-(v-lo)/(hi-lo)*(h-44),step=w/data.length;ctx.strokeStyle='#263750';ctx.lineWidth=1;for(let i=0;i<5;i++){let yy=22+i*(h-44)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}data.forEach((d,i)=>{let x=i*step+step/2,green=d.c>=d.o;ctx.strokeStyle=green?'#22c58b':'#ff667a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(d.h));ctx.lineTo(x,y(d.l));ctx.stroke();let top=y(Math.max(d.o,d.c)),bot=y(Math.min(d.o,d.c));ctx.fillRect(x-step*.28,top,Math.max(2,step*.56),Math.max(2,bot-top))});}
-async function loadSelected(){let sym=$('symbol').value,interval=$('interval').value;state.symbol=sym;state.interval=interval;$('pairStatus').textContent=`Выбранная пара: ${sym}`;$('chartTitle').textContent=`${sym} · ${interval}`;setStatus(`Загрузка ${sym}…`);
+
+function btAggregate(candles, minutes) {
+  const size = minutes * 60000;
+  const groups = new Map();
+
+  for (const c of candles) {
+    const t = Math.floor(c.t / size) * size;
+    if (!groups.has(t)) groups.set(t, []);
+    groups.get(t).push(c);
+  }
+
+  const result = [];
+
+  for (const [t, arr] of groups) {
+    if (arr.length !== minutes) continue;
+    if (arr[0].t !== t) continue;
+    if (arr[arr.length - 1].t !== t + (minutes - 1) * 60000) continue;
+
+    result.push({
+      t,
+      o: arr[0].o,
+      h: Math.max(...arr.map(x => x.h)),
+      l: Math.min(...arr.map(x => x.l)),
+      c: arr[arr.length - 1].c,
+      v: arr.reduce((s, x) => s + x.v, 0)
+    });
+  }
+
+  return result;
+}
+
+function btPrepare(candles) {
+  const c = candles.map(x => x.c);
+  const e9 = ema(c, 9);
+  const e21 = ema(c, 21);
+  const e50 = ema(c, 50);
+  const e12 = ema(c, 12);
+  const e26 = ema(c, 26);
+
+  const macLine = e12.map((v, i) => v - e26[i]);
+  const macSignal = ema(macLine, 9);
+
+  return { candles, c, e9, e21, e50, macLine, macSignal };
+}
+
+function btAnalyzeAt(p, i) {
+  if (i < 54) return null;
+
+  const candles = p.candles;
+  const price = p.c[i];
+
+  let gain = 0;
+  let loss = 0;
+
+  for (let j = i - 13; j <= i; j++) {
+    const d = p.c[j] - p.c[j - 1];
+    if (d > 0) gain += d;
+    else loss -= d;
+  }
+
+  const r = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  const mac = p.macLine[i];
+  const sig = p.macSignal[i];
+
+  let volumeAverage = 0;
+  for (let j = i - 10; j < i; j++) {
+    volumeAverage += candles[j].v;
+  }
+  volumeAverage /= 10;
+
+  let pv = 0;
+  let volume = 0;
+
+  for (let j = Math.max(0, i - 19); j <= i; j++) {
+    const x = candles[j];
+    pv += ((x.h + x.l + x.c) / 3) * x.v;
+    volume += x.v;
+  }
+
+  const vwap = pv / (volume || 1);
+  const previous = p.c[i - 1];
+  const volumeAboveAverage = candles[i].v > volumeAverage;
+
+  const bullChecks = [
+    p.e9[i] > p.e21[i],
+    p.e21[i] > p.e50[i],
+    price > vwap,
+    mac > sig,
+    r > 52 && r < 72,
+    r > 50,
+    price > previous,
+    volumeAboveAverage && price > previous
+  ];
+
+  const bearChecks = [
+    p.e9[i] < p.e21[i],
+    p.e21[i] < p.e50[i],
+    price < vwap,
+    mac < sig,
+    r < 48 && r > 28,
+    r < 50,
+    price < previous,
+    volumeAboveAverage && price < previous
+  ];
+
+  const up = bullChecks.filter(Boolean).length;
+  const down = bearChecks.filter(Boolean).length;
+
+  let trend = 'SIDE';
+
+  if (up >= 5 && up > down) trend = 'UP';
+  else if (down >= 5 && down > up) trend = 'DOWN';
+
+  return { up, down, trend };
+}
+
+async function runBacktest() {
+  const button = $('runBacktest');
+  button.disabled = true;
+
+  try {
+    const symbol = $('symbol').value;
+    const days = Math.min(90, Math.max(1, Number($('btDays').value)));
+    const fee = Number($('btFee').value) / 100;
+    const slip = Number($('btSlip').value) / 100;
+    const tp = Number($('btTP').value) / 100;
+    const sl = Number($('btSL').value) / 100;
+
+    if (![fee, slip, tp, sl].every(Number.isFinite) ||
+        fee < 0 || slip < 0 || tp <= 0 || sl <= 0) {
+      throw Error('Проверь параметры комиссии, проскальзывания, TP и SL.');
+    }
+
+    $('btStatus').textContent = 'Загрузка исторических свечей 1m…';
+
+    const now = Date.now();
+    const start = Math.floor((now - days * 86400000) / 60000) * 60000;
+    let cursor = start;
+    const raw = [];
+
+    // Binance возвращает максимум 1000 свечей за запрос.
+    while (cursor < now) {
+      const url = `/api/v3/klines?symbol=${symbol}&interval=1m&startTime=${cursor}&endTime=${now - 1}&limit=1000`;
+      const page = await get(url);
+
+      if (!page.length) break;
+
+      raw.push(...page.filter(k => Number(k[6]) < now));
+
+      const next = Number(page[page.length - 1][0]) + 60000;
+      if (next <= cursor) break;
+      cursor = next;
+
+      $('btStatus').textContent =
+        `Загружено свечей: ${raw.length}. Получение истории…`;
+
+      if (page.length < 1000) break;
+
+      await new Promise(resolve => setTimeout(resolve, 80));
+    }
+
+    const candles = raw
+      .filter(k => Number(k[0]) >= start && Number(k[6]) < now)
+      .map(k => ({
+        t: Number(k[0]),
+        o: +k[1],
+        h: +k[2],
+        l: +k[3],
+        c: +k[4],
+        v: +k[5]
+      }));
+
+    if (candles.length < 1000) {
+      throw Error('Недостаточно исторических свечей для теста.');
+    }
+
+    const five = btAggregate(candles, 5);
+    const fifteen = btAggregate(candles, 15);
+
+    if (five.length < 55 || fifteen.length < 55) {
+      throw Error('Недостаточно данных для подтверждения 5m и 15m.');
+    }
+
+    $('btStatus').textContent = 'Расчёт индикаторов и исторических сигналов…';
+
+    const p1 = btPrepare(candles);
+    const p5 = btPrepare(five);
+    const p15 = btPrepare(fifteen);
+
+    let pointer5 = 0;
+    let pointer15 = 0;
+    let pending = null;
+    let position = null;
+
+    let equity = 1000;
+    let peak = 1000;
+    let maxDD = 0;
+
+    const trades = [];
+
+    function closePosition(rawPrice, reason, time) {
+      if (!position) return;
+
+      const exitPrice = rawPrice * (1 - slip);
+      const net = position.qty * exitPrice * (1 - fee);
+      const pnl = net - position.startEquity;
+
+      equity = net;
+
+      trades.push({
+        pnl,
+        reason,
+        entry: position.entryTime,
+        exit: time
+      });
+
+      position = null;
+    }
+
+    for (let i = 54; i < candles.length; i++) {
+      const bar = candles[i];
+
+      // Исполняем сигнал предыдущей закрытой свечи
+      // только на открытии следующей свечи.
+      if (pending === 'SELL' && position) {
+        closePosition(bar.o, 'SELL', bar.t);
+      } else if (pending === 'BUY' && !position && equity > 0) {
+        const entryPrice = bar.o * (1 + slip);
+        const qty = equity / (entryPrice * (1 + fee));
+
+        position = {
+          qty,
+          entryPrice,
+          startEquity: equity,
+          entryTime: bar.t,
+          tp: entryPrice * (1 + tp),
+          sl: entryPrice * (1 - sl)
+        };
+      }
+
+      pending = null;
+
+      // Проверяем TP и SL по текущей свече.
+      if (position) {
+        const stopHit = bar.l <= position.sl;
+        const targetHit = bar.h >= position.tp;
+
+        // Если задеты оба уровня, консервативно считаем SL первым.
+        if (stopHit) {
+          const exit = Math.min(bar.o, position.sl);
+          closePosition(exit, 'SL', bar.t);
+        } else if (targetHit) {
+          closePosition(position.tp, 'TP', bar.t);
+        }
+      }
+
+      // Оценка просадки с учётом открытой позиции.
+      let markedEquity = equity;
+
+      if (position) {
+        markedEquity =
+          position.qty * bar.c * (1 - slip) * (1 - fee);
+      }
+
+      peak = Math.max(peak, markedEquity);
+
+      const dd = peak > 0
+        ? (peak - markedEquity) / peak * 100
+        : 0;
+
+      maxDD = Math.max(maxDD, dd);
+
+      // Находим последние полностью закрытые 5m и 15m свечи.
+      const closeTime = bar.t + 60000;
+
+      while (
+        pointer5 < five.length &&
+        five[pointer5].t + 300000 <= closeTime
+      ) pointer5++;
+
+      while (
+        pointer15 < fifteen.length &&
+        fifteen[pointer15].t + 900000 <= closeTime
+      ) pointer15++;
+
+      const a = btAnalyzeAt(p1, i);
+      const a5 = btAnalyzeAt(p5, pointer5 - 1);
+      const a15 = btAnalyzeAt(p15, pointer15 - 1);
+
+      if (a && a5 && a15) {
+        if (a.up >= 6 &&
+            a5.trend === 'UP' &&
+            a15.trend === 'UP') {
+          pending = 'BUY';
+        } else if (
+          a.down >= 6 &&
+          a5.trend === 'DOWN' &&
+          a15.trend === 'DOWN'
+        ) {
+          pending = 'SELL';
+        }
+      }
+    }
+
+    // Закрываем оставшуюся позицию по последней цене истории.
+    if (position) {
+      const last = candles[candles.length - 1];
+      closePosition(last.c, 'END', last.t);
+    }
+
+    const wins = trades.filter(t => t.pnl > 0).length;
+    const winRate = trades.length ? wins / trades.length * 100 : 0;
+    const pnl = equity - 1000;
+    const pnlPercent = pnl / 1000 * 100;
+
+    $('btTrades').textContent = trades.length;
+    $('btWin').textContent =
+      trades.length ? winRate.toFixed(2) + '%' : '—';
+
+    $('btPnl').textContent =
+      `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT (${pnlPercent.toFixed(2)}%)`;
+
+    $('btDD').textContent = maxDD.toFixed(2) + '%';
+
+    const tpCount = trades.filter(t => t.reason === 'TP').length;
+    const slCount = trades.filter(t => t.reason === 'SL').length;
+    const sellCount = trades.filter(t => t.reason === 'SELL').length;
+    const endCount = trades.filter(t => t.reason === 'END').length;
+
+    $('btDetails').textContent =
+      `Пара: ${symbol}. История: ${days} дней. ` +
+      `Свечей 1m: ${candles.length}. ` +
+      `TP: ${tpCount}, SL: ${slCount}, выход SELL: ${sellCount}, ` +
+      `закрытие в конце теста: ${endCount}. ` +
+      `Начальный капитал: 1000 USDT. Конечный капитал: ` +
+      `${equity.toFixed(2)} USDT. ` +
+      `Комиссия: ${$('btFee').value}% за сторону. ` +
+      `Проскальзывание: ${$('btSlip').value}% за сторону.`;
+
+    $('btStatus').textContent =
+      'Backtest завершён. Это историческая симуляция, не прогноз прибыли.';
+
+  } catch (e) {
+    $('btStatus').textContent = 'Ошибка Backtest: ' + e.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+ async function loadSelected(){let sym=$('symbol').value,interval=$('interval').value;state.symbol=sym;state.interval=interval;$('pairStatus').textContent=`Выбранная пара: ${sym}`;$('chartTitle').textContent=`${sym} · ${interval}`;setStatus(`Загрузка ${sym}…`);
 try{let [ks,t,b,k5,k15]=await Promise.all([get(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=120`),get(`/api/v3/ticker/price?symbol=${sym}`),get(`/api/v3/ticker/bookTicker?symbol=${sym}`),get(`/api/v3/klines?symbol=${sym}&interval=5m&limit=100`),get(`/api/v3/klines?symbol=${sym}&interval=15m&limit=100`)]);if(sym!==$('symbol').value)return;
 state.klines=closed(ks);state.ticker=t;state.book=b;let a=analyze(state.klines),a5=analyze(closed(k5)),a15=analyze(closed(k15));$('price').textContent=fmt(+t.price);let spr=(+b.askPrice-(+b.bidPrice))/(+b.askPrice)*100;$('spread').textContent=spr.toFixed(4)+'%';$('rsi').textContent=a? a.r.toFixed(1):'—';$('score').textContent=a?
   (a.down>a.up ? `SELL ${a.down}/8` :
@@ -219,7 +589,8 @@ let key=sym+decision+state.klines.at(-1)?.t;if(decision!=='WAIT'&&key!==state.la
 function addJournal(sym,d,s,p){let body=$('journal');if(body.textContent.includes('Пока нет'))body.innerHTML='';let tr=document.createElement('tr');[new Date().toLocaleTimeString(),sym,d,`${s}/8`,fmt(p)].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.prepend(tr)}
 async function scan(){if(state.busy)return;state.busy=true;$('scanStatus').textContent='Сканирование ликвидных USDT-пар…';try{let [tick,books,info]=await Promise.all([get('/api/v3/ticker/24hr'),get('/api/v3/ticker/bookTicker'),get('/api/v3/exchangeInfo')]);let tradable=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));let bm=new Map(books.map(b=>[b.symbol,b]));let min=+$('minVol').value,max=+$('maxSpread').value;let candidates=tick.filter(t=>tradable.has(t.symbol)&&+t.quoteVolume>=min).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,60);let rows=[];for(let t of candidates){let b=bm.get(t.symbol);if(!b||!+b.askPrice||!+b.bidPrice)continue;let sp=(+b.askPrice- +b.bidPrice)/(+b.askPrice)*100;if(sp>max)continue;rows.push({sym:t.symbol,price:+t.lastPrice,vol:+t.quoteVolume,sp})}rows=rows.slice(0,20);let html='';for(let r of rows){let sig='WAIT',score='—';if(r.sym===state.symbol){let a=analyze(state.klines);if(a){score=`${a.up}/8`;if(a.up>=6)sig='BUY';else if(a.down>=6)sig='SELL'}}html+=`<tr class="${r.sym===state.symbol?'selected':''}" data-sym="${r.sym}"><td>${r.sym}</td><td>${fmt(r.price)}</td><td>${(r.vol/1e6).toFixed(1)}M</td><td>${r.sp.toFixed(4)}%</td><td class="${sig.toLowerCase()}">${sig}</td><td>${score}</td></tr>`}
 $('scanRows').innerHTML=html||'<tr><td colspan="6">Нет пар, подходящих под фильтры.</td></tr>';$('scanRows').querySelectorAll('tr[data-sym]').forEach(tr=>tr.addEventListener('click',()=>{$('symbol').value=tr.dataset.sym;loadSelected()}));$('scanStatus').textContent=`Найдено пар: ${rows.length}. Нажмите строку, чтобы открыть пару.`}catch(e){$('scanStatus').textContent='Ошибка сканера: '+e.message}finally{state.busy=false}}
-$('symbol').addEventListener('change',loadSelected);$('interval').addEventListener('change',loadSelected);$('refresh').addEventListener('click',loadSelected);$('scan').addEventListener('click',scan);
+$('runBacktest').addEventListener('click',runBacktest);
+ $('symbol').addEventListener('change',loadSelected);$('interval').addEventListener('change',loadSelected);$('refresh').addEventListener('click',loadSelected);$('scan').addEventListener('click',scan);
 loadSelected();scan();setInterval(()=>{loadSelected()},15000);setInterval(()=>{scan()},120000);
 })();
 </script>
