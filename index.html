@@ -2,653 +2,218 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
-<title>Crypto Scalper Pro — исправленная версия</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto Scalper Pro — Binance Spot</title>
 <style>
-:root{color-scheme:dark;--bg:#08111f;--panel:#111d30;--panel2:#0d1829;--line:#24344d;--txt:#e8eef8;--muted:#91a2ba;--green:#22c58b;--red:#ff667a;--yellow:#f4c66a;--blue:#69a7ff}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#08111f,#0b1424);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{padding:18px 16px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#08111fee;backdrop-filter:blur(12px);z-index:5}
-h1{font-size:20px;margin:0 0 5px}small,.muted{color:var(--muted)}main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:160px}
-label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}select,input,button{font:inherit;color:var(--txt);background:#0a1526;border:1px solid #30435f;border-radius:9px;padding:11px;min-height:42px}
-button{background:#1b65c9;border:0;font-weight:650}button.secondary{background:#24354e}button:disabled{opacity:.5}
-select{width:100%}.status{font-size:13px;color:var(--muted);padding:8px 0}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-right:7px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.metric{background:var(--panel2);padding:11px;border-radius:10px;min-width:0}.metric b{display:block;font-size:19px;margin-top:5px;overflow-wrap:anywhere}.metric span{color:var(--muted);font-size:12px}
-h2{font-size:16px;margin:0 0 12px}.signal{font-size:25px;font-weight:800}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:var(--yellow)}
-table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}tr.selected{background:#19304d}
-.tablewrap{overflow-x:auto}canvas{width:100%;height:230px;display:block;background:#0a1526;border-radius:10px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:5px 9px;color:var(--muted);font-size:12px}
-.note{font-size:12px;line-height:1.5;color:var(--muted)}.error{color:var(--red)}.good{color:var(--green)}
-@media(max-width:650px){main{padding:10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.card{padding:12px}header{padding:14px 12px}}
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--panel2:#172238;--line:#26344f;--muted:#91a0ba;--text:#edf3ff;--green:#28d79a;--red:#ff667d;--yellow:#f6c85f;--blue:#77a9ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1020,#101a2d 55%,#0b1020);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:22px max(18px,calc((100% - 1200px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:21px;margin:0}header p{color:var(--muted);margin:3px 0 0}.wrap{max-width:1200px;margin:auto;padding:20px 16px 40px}
+.toolbar,.grid,.metrics{display:grid;gap:12px}.toolbar{grid-template-columns:repeat(4,minmax(130px,1fr));margin-bottom:14px}
+.panel{background:rgba(18,26,45,.94);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}select,input,button{width:100%;border-radius:9px;border:1px solid var(--line);background:#0d1629;color:var(--text);padding:10px;font:inherit}
+button{background:#2859a8;border-color:#376fc5;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.muted{color:var(--muted)}.status{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}
+.grid{grid-template-columns:1.2fr .8fr;margin-bottom:12px}.metrics{grid-template-columns:repeat(4,1fr);margin:12px 0}
+.metric b{display:block;font-size:23px;margin-top:5px}.metric span{font-size:12px;color:var(--muted)}
+.signal{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:800;margin:8px 0}.dot{width:11px;height:11px;border-radius:50%;background:var(--yellow)}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:var(--yellow)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tag{border:1px solid var(--line);background:var(--panel2);padding:5px 9px;border-radius:99px;color:#c6d3e9;font-size:12px}
+canvas{width:100%;height:280px;display:block}.charthead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+h2{font-size:15px;margin:0 0 12px}.bigprice{font-size:28px;font-weight:750}.positive{color:var(--green)}.negative{color:var(--red)}
+.backgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.result{padding:12px;border:1px solid var(--line);border-radius:10px;background:#0d1629}.result b{display:block;font-size:20px;margin-top:4px}
+small,.tiny{color:var(--muted);font-size:11px}.tablewrap{overflow:auto;max-height:300px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+.note{border-left:3px solid var(--yellow);padding:9px 12px;background:#211e18;color:#e8d8ae;border-radius:5px;font-size:12px;margin-top:14px}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
+@media(max-width:760px){.toolbar{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.backgrid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
-<header><h1>CRYPTO SCALPER PRO</h1><small>Binance Spot · синхронизированные график, индикаторы и сигналы</small><div class="status" id="status"><i class="dot"></i>Инициализация…</div></header>
-<main>
-<section class="card">
- <div class="row">
-  <div class="grow"><label for="symbol">Торговая пара</label><select id="symbol">
-   <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option><option>LINKUSDT</option><option>AVAXUSDT</option><option>TRXUSDT</option>
-  </select></div>
-  <div class="grow"><label for="interval">Таймфрейм графика</label><select id="interval"><option value="1m">1 минута</option><option value="5m">5 минут</option><option value="15m">15 минут</option></select></div>
-  <div><label>&nbsp;</label><button id="refresh">Обновить</button></div>
- </div>
- <div class="status" id="pairStatus">Выбранная пара: BTCUSDT</div>
- <div class="metrics">
-  <div class="metric"><span>Последняя цена</span><b id="price">—</b></div>
-  <div class="metric"><span>RSI 14 · 1m</span><b id="rsi">—</b></div>
-  <div class="metric"><span>Индекс факторов</span><b id="score">—</b></div>
-  <div class="metric"><span>Спред</span><b id="spread">—</b></div>
- </div>
-</section>
-<section class="card">
- <div class="row" style="justify-content:space-between"><h2 id="chartTitle">BTCUSDT · 1m</h2><span class="pill" id="updated">Ожидание данных</span></div>
- <canvas id="chart" width="1000" height="360" aria-label="Свечной график"></canvas>
- <div class="note">График и индикаторы всегда используют одну выбранную пару. Сигнал рассчитывается по закрытым свечам 1m, подтверждения — по 5m и 15m. Последняя незакрытая свеча не используется в расчёте.</div>
-</section>
-<section class="grid2">
- <div class="card">
-  <h2>Решение модели</h2><div class="signal wait" id="decision">WAIT</div>
-  <div class="status" id="reason">Загрузка данных…</div>
-  <div class="metrics" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
-   <div class="metric"><span>Тренд 1m</span><b id="trend1">—</b></div><div class="metric"><span>Тренд 5m</span><b id="trend5">—</b></div>
-   <div class="metric"><span>Тренд 15m</span><b id="trend15">—</b></div><div class="metric"><span>MACD</span><b id="macd">—</b></div>
-  </div>
- </div>
- <div class="card">
-  <h2>Факторы подтверждения</h2>
-  <div id="factors" class="status">Ожидание анализа</div>
-  <h2>Сила сигнала</h2>
-  <div id="strength" class="status">
-    Ожидание анализа
-  </div>
-  <div class="status" id="risk">
-    Уровни риска появятся после анализа.
-  </div>
-</div>
-</section>
-<section class="card">
- <div class="row" style="justify-content:space-between"><h2>Глобальный сканер Binance Spot</h2><button id="scan">Сканировать</button></div>
- <div class="row"><div class="grow"><label for="minVol">Мин. оборот 24ч, USDT</label><input id="minVol" type="number" value="5000000" min="0"></div><div class="grow"><label for="maxSpread">Макс. спред, %</label><input id="maxSpread" type="number" value="0.15" min="0" step="0.01"></div></div>
- <div class="status" id="scanStatus">Сканер ещё не запускался.</div>
- <div class="tablewrap"><table><thead><tr><th>Монета</th><th>Цена</th><th>Оборот 24ч</th><th>Спред %</th><th>Сигнал</th><th>Факторы</th></tr></thead><tbody id="scanRows"><tr><td colspan="6">Нажмите «Сканировать».</td></tr></tbody></table></div>
-</section>
-<section class="card"><h2>Журнал сигналов этой вкладки</h2><div class="tablewrap"><table><thead><tr><th>Время</th><th>Пара</th><th>Сигнал</th><th>Факторы</th><th>Цена</th></tr></thead><tbody id="journal"><tr><td colspan="5">Пока нет сигналов.</td></tr></tbody></table></div></section>
-<section class="card">
-  <h2>Исторический Backtest</h2>
-  <div class="row">
-    <div class="grow">
-      <label for="btDays">История, дней</label>
-      <input id="btDays" type="number" value="30" min="1" max="90">
+<header><div><h1>⚡ Crypto Scalper Pro</h1><p>Binance Spot · публичные данные · без подключения аккаунта</p></div><div class="tiny" id="connection">Подключение…</div></header>
+<main class="wrap">
+  <section class="toolbar">
+    <div><label for="symbol">Торговая пара</label><select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>LINKUSDT</option><option>AVAXUSDT</option><option>TONUSDT</option></select></div>
+    <div><label for="refresh">Обновление</label><select id="refresh"><option value="5">5 секунд</option><option value="10" selected>10 секунд</option><option value="30">30 секунд</option><option value="60">1 минута</option></select></div>
+    <div><label>&nbsp;</label><button id="refreshNow">Обновить сейчас</button></div>
+    <div><label>&nbsp;</label><button id="runBacktest">Запустить Backtest</button></div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="charthead"><h2 id="chartTitle">BTCUSDT · 1m</h2><span class="tiny" id="updated">Ожидание данных</span></div>
+      <div class="bigprice" id="price">—</div><div id="change" class="muted">24ч: —</div>
+      <canvas id="chart" width="1000" height="300"></canvas>
+      <div class="tiny">График закрытий последних 120 свечей 1m. Источник: Binance public API.</div>
     </div>
-    <div class="grow">
-      <label for="btFee">Комиссия за сторону, %</label>
-      <input id="btFee" type="number" value="0.1" min="0" step="0.01">
+    <div class="panel">
+      <h2>Текущий сигнал</h2>
+      <div class="signal wait" id="signal"><span class="dot"></span><span>WAIT</span></div>
+      <div id="signalText" class="muted">Загружаем свечи и подтверждения…</div>
+      <div class="tags"><span class="tag" id="trend1">1m: —</span><span class="tag" id="trend5">5m: —</span><span class="tag" id="trend15">15m: —</span></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <div class="metrics" style="grid-template-columns:repeat(2,1fr)">
+        <div class="metric"><span>RSI (14)</span><b id="rsi">—</b></div>
+        <div class="metric"><span>ATR (14)</span><b id="atr">—</b></div>
+        <div class="metric"><span>EMA 9 / 21</span><b id="emas" style="font-size:16px">—</b></div>
+        <div class="metric"><span>Объём / средний</span><b id="vol" style="font-size:16px">—</b></div>
+      </div>
+      <div class="tags"><span class="tag" id="entry">Вход: —</span><span class="tag" id="sl">SL: —</span><span class="tag" id="tp">TP: —</span></div>
     </div>
-    <div class="grow">
-      <label for="btSlip">Проскальзывание за сторону, %</label>
-      <input id="btSlip" type="number" value="0.05" min="0" step="0.01">
+  </section>
+
+  <section class="panel">
+    <h2>Исторический Backtest · 30 дней · 1m</h2>
+    <div class="toolbar" style="grid-template-columns:repeat(4,minmax(120px,1fr));margin-bottom:10px">
+      <div><label for="btDays">История, дней (макс. 30)</label><select id="btDays"><option value="7">7</option><option value="14">14</option><option value="30" selected>30</option></select></div>
+      <div><label for="btFee">Комиссия за сторону, %</label><input id="btFee" type="number" value="0.1" min="0" step="0.01"></div>
+      <div><label for="btSlip">Проскальзывание за сторону, %</label><input id="btSlip" type="number" value="0.05" min="0" step="0.01"></div>
+      <div><label>&nbsp;</label><button id="runBacktest2">Запустить тест</button></div>
     </div>
-    <div class="grow"> <label for="btTP">Take Profit, %</label>
-      <input id="btTP" type="number" value="0.5" min="0.01" step="0.05">
+    <div class="status" id="btStatus">Тест не запускался. Для 30 дней будет загружено до 43 200 минутных свечей.</div>
+    <div class="backgrid" style="margin-top:12px">
+      <div class="result"><small>Сделок</small><b id="btTrades">—</b></div>
+      <div class="result"><small>Win rate</small><b id="btWin">—</b></div>
+      <div class="result"><small>Чистый PnL</small><b id="btPnl">—</b></div>
+      <div class="result"><small>Макс. просадка</small><b id="btDD">—</b></div>
+      <div class="result"><small>Конечный капитал</small><b id="btEnd">—</b></div>
     </div>
-    <div class="grow">
-      <label for="btSL">Stop Loss, %</label>
-      <input id="btSL" type="number" value="0.3" min="0.01" step="0.05">
-    </div>
-    <div>
-      <label>&nbsp;</label>
-     <button type="button" id="runBacktest">Запустить Backtest</button>
-    </div>
-  </div>
-  <div id="btStatus" class="status">Ожидание запуска.</div>
-  <div class="metrics">
-    <div class="metric"><span>Сделок</span><b id="btTrades">—</b></div>
-    <div class="metric"><span>Win Rate</span><b id="btWin">—</b></div>
-    <div class="metric"><span>Чистый PnL</span><b id="btPnl">—</b></div>
-    <div class="metric"><span>Макс. просадка</span><b id="btDD">—</b></div>
-  </div>
-  <div id="btDetails" class="status">Здесь появятся результаты тестирования.</div>
-</section>
-<div class="note">Только публичные рыночные данные Binance Spot. Приложение не подключено к аккаунту и не размещает ордера. Баллы — число совпавших условий, а не вероятность прибыли. Это экспериментальный инструмент, не инвестиционная рекомендация. Проверяйте стратегию на истории и в paper-режиме с комиссиями и проскальзыванием.</div>  <label>Проскальзывание за сторону, %</label>
+    <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>Время входа</th><th>Время выхода</th><th>Направление</th><th>Причина</th><th>PnL</th></tr></thead><tbody id="btRows"><tr><td colspan="5" class="muted">Здесь появятся сделки.</td></tr></tbody></table></div>
+    <div class="note">Backtest — историческая симуляция, не прогноз. Результат зависит от комиссий, проскальзывания и допущений исполнения. Прошлая доходность не гарантирует будущую.</div>
+  </section>
+  <footer>Данные Binance Spot public API. Панель не запрашивает API-ключи, не подключается к аккаунту и не отправляет ордера.</footer>
 </main>
 <script>
-(() => {
+'use strict';
 const $=id=>document.getElementById(id);
-const state={symbol:'BTCUSDT',interval:'1m',klines:[],ticker:null,book:null,streams:[],socket:null,scanTimer:null,lastLogged:'',busy:false};
-const base='https://api.binance.com';
-function setStatus(msg,kind=''){ $('status').innerHTML=`<i class="dot ${kind}"></i>${msg}`; }
-function fmt(v){if(!Number.isFinite(v))return '—';return v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:2}):v>=1?v.toFixed(4):v.toFixed(6)}
-async function get(path){let r=await fetch(base+path,{cache:'no-store'});if(!r.ok)throw Error(`Binance HTTP ${r.status}`);return r.json()}
-function closed(arr){return arr.slice(0,-1).map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}
-function ema(vals,n){let k=2/(n+1),out=[],e=vals[0];for(let i=0;i<vals.length;i++){e=i?vals[i]*k+e*(1-k):vals[i];out.push(e)}return out}
-function rsi(vals,n=14){if(vals.length<n+1)return NaN;let g=0,l=0;for(let i=vals.length-n;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)g+=d;else l-=d}if(l===0)return 100;return 100-100/(1+g/l)}
-function analyze(candles){
-  if(candles.length<55)return null;
-
-  let c=candles.map(x=>x.c);
-  let e9=ema(c,9);
-  let e21=ema(c,21);
-  let e50=ema(c,50);
-  let r=rsi(c);
-
-  let mac=ema(c,12).at(-1)-ema(c,26).at(-1);
-  let macSeries=ema(c,12).map((v,i)=>v-ema(c,26)[i]);
-  let sig=ema(macSeries,9).at(-1);
-
-  let recent=candles.slice(-20);
-  let volumeAverage=candles.slice(-11,-1)
-    .reduce((s,x)=>s+x.v,0)/10;
-
-  let vwap=recent.reduce(
-    (s,x)=>s+((x.h+x.l+x.c)/3)*x.v,0
-  )/(recent.reduce((s,x)=>s+x.v,0)||1);
-
-  let price=c.at(-1);
-  let previous=c.at(-2);
-  let volumeAboveAverage=candles.at(-1).v>volumeAverage;
-
-  // 8 независимых бычьих условий
-  let bullChecks=[
-    e9.at(-1)>e21.at(-1),
-    e21.at(-1)>e50.at(-1),
-    price>vwap,
-    mac>sig,
-    r>52&&r<72,
-    r>50,
-    price>previous,
-    volumeAboveAverage&&price>previous
-  ];
-
-  // 8 независимых медвежьих условий
-  let bearChecks=[
-    e9.at(-1)<e21.at(-1),
-    e21.at(-1)<e50.at(-1),
-    price<vwap,
-    mac<sig,
-    r<48&&r>28,
-    r<50,
-    price<previous,
-    volumeAboveAverage&&price<previous
-  ];
-
-  let up=bullChecks.filter(Boolean).length;
-  let down=bearChecks.filter(Boolean).length;
-
-  let trend='SIDE';
-
-  if(up>=5&&up>down){
-    trend='UP';
-  }else if(down>=5&&down>up){
-    trend='DOWN';
-  }
-
-  return {
-    r,
-    mac,
-    trend,
-    up,
-    down,
-    checks:bullChecks,
-    bearChecks,
-    price,
-    e9:e9.at(-1),
-    e21:e21.at(-1),
-    e50:e50.at(-1),
-    vwap
-  };
+const API='https://api.binance.com';
+let refreshTimer=null, busy=false, latest=null;
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
+async function api(path){const r=await fetch(API+path,{cache:'no-store'});if(!r.ok)throw Error('Binance HTTP '+r.status);return r.json()}
+function parseK(k){return {t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}}
+async function candles(symbol,interval,limit=300){return (await api(`/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`)).map(parseK).slice(0,-1)}
+function ema(a,n){let k=2/(n+1),out=[],v=a[0];for(let i=0;i<a.length;i++){v=i?a[i]*k+v*(1-k):a[i];out.push(v)}return out}
+function rsi(a,n=14){if(a.length<n+1)return NaN;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
+function atr(a,n=14){if(a.length<n+1)return NaN;let s=0;for(let i=a.length-n;i<a.length;i++)s+=Math.max(a[i].h-a[i].l,Math.abs(a[i].h-a[i-1].c),Math.abs(a[i].l-a[i-1].c));return s/n}
+function macd(a){const e12=ema(a,12),e26=ema(a,26),m=e12.map((v,i)=>v-e26[i]),sig=ema(m,9);return {m:m.at(-1),s:sig.at(-1)}}
+function analyze(a){
+ if(a.length<60)return null;
+ const c=a.map(x=>x.c),e9=ema(c,9).at(-1),e21=ema(c,21).at(-1),e50=ema(c,50).at(-1),r=rsi(c),at=atr(a),m=macd(c);
+ const last=a.at(-1),prev=a.at(-2),avg=a.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20;
+ let up=0,down=0;
+ if(e9>e21)up++;else down++; if(e21>e50)up++;else down++;
+ if(last.c>e21)up++;else down++; if(m.m>m.s)up++;else down++;
+ if(r>=52&&r<=70)up++;if(r<=48&&r>=30)down++;
+ if(last.c>prev.c)up++;else down++;if(last.v>avg&&last.c>prev.c)up++;else if(last.v>avg&&last.c<prev.c)down++;
+ const trend=up>=5&&up>down?'UP':down>=5&&down>up?'DOWN':'SIDE';
+ return {up,down,trend,r,e9,e21,e50,at,last,avg};
 }
-function draw(candles){let cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1526';ctx.fillRect(0,0,w,h);if(!candles.length)return;let data=candles.slice(-65),lo=Math.min(...data.map(x=>x.l)),hi=Math.max(...data.map(x=>x.h)),pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;let y=v=>h-22-(v-lo)/(hi-lo)*(h-44),step=w/data.length;ctx.strokeStyle='#263750';ctx.lineWidth=1;for(let i=0;i<5;i++){let yy=22+i*(h-44)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke()}data.forEach((d,i)=>{let x=i*step+step/2,green=d.c>=d.o;ctx.strokeStyle=green?'#22c58b':'#ff667a';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(d.h));ctx.lineTo(x,y(d.l));ctx.stroke();let top=y(Math.max(d.o,d.c)),bot=y(Math.min(d.o,d.c));ctx.fillRect(x-step*.28,top,Math.max(2,step*.56),Math.max(2,bot-top))});}
-
-function btAggregate(candles, minutes) {
-  const size = minutes * 60000;
-  const groups = new Map();
-
-  for (const c of candles) {
-    const t = Math.floor(c.t / size) * size;
-    if (!groups.has(t)) groups.set(t, []);
-    groups.get(t).push(c);
-  }
-
-  const result = [];
-
-  for (const [t, arr] of groups) {
-    if (arr.length !== minutes) continue;
-    if (arr[0].t !== t) continue;
-    if (arr[arr.length - 1].t !== t + (minutes - 1) * 60000) continue;
-
-    result.push({
-      t,
-      o: arr[0].o,
-      h: Math.max(...arr.map(x => x.h)),
-      l: Math.min(...arr.map(x => x.l)),
-      c: arr[arr.length - 1].c,
-      v: arr.reduce((s, x) => s + x.v, 0)
-    });
-  }
-
-  return result;
+function aggregate(a,n){const out=[];for(let i=0;i+n<=a.length;i+=n){const x=a.slice(i,i+n);if(x.length!==n)continue;out.push({t:x[0].t,o:x[0].o,h:Math.max(...x.map(z=>z.h)),l:Math.min(...x.map(z=>z.l)),c:x.at(-1).c,v:x.reduce((s,z)=>s+z.v,0)})}return out}
+function analyzeAll(a){
+ const c=a.map(x=>x.c),e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),m12=ema(c,12),m26=ema(c,26),mac=m12.map((v,i)=>v-m26[i]),sig=ema(mac,9),out=[];
+ for(let i=0;i<a.length;i++){
+  if(i<59){out.push(null);continue}
+  let g=0,l=0,tr=0,vol=0;
+  for(let j=i-13;j<=i;j++){const d=c[j]-c[j-1];if(d>0)g+=d;else l-=d;tr+=Math.max(a[j].h-a[j].l,Math.abs(a[j].h-a[j-1].c),Math.abs(a[j].l-a[j-1].c))}
+  for(let j=i-20;j<i;j++)vol+=a[j].v;
+  const r=l===0?100:100-100/(1+g/l),last=a[i],prev=a[i-1],avg=vol/20;
+  let up=0,down=0;
+  if(e9[i]>e21[i])up++;else down++;if(e21[i]>e50[i])up++;else down++;
+  if(last.c>e21[i])up++;else down++;if(mac[i]>sig[i])up++;else down++;
+  if(r>=52&&r<=70)up++;if(r<=48&&r>=30)down++;
+  if(last.c>prev.c)up++;else down++;
+  if(last.v>avg&&last.c>prev.c)up++;else if(last.v>avg&&last.c<prev.c)down++;
+  const trend=up>=5&&up>down?'UP':down>=5&&down>up?'DOWN':'SIDE';
+  out.push({up,down,trend,r,e9:e9[i],e21:e21[i],e50:e50[i],at:tr/14,last,avg});
+ }
+ return out;
 }
-
-function btPrepare(candles) {
-  const c = candles.map(x => x.c);
-  const e9 = ema(c, 9);
-  const e21 = ema(c, 21);
-  const e50 = ema(c, 50);
-  const e12 = ema(c, 12);
-  const e26 = ema(c, 26);
-
-  const macLine = e12.map((v, i) => v - e26[i]);
-  const macSignal = ema(macLine, 9);
-
-  return { candles, c, e9, e21, e50, macLine, macSignal };
+function setSignal(kind,msg){const el=$('signal');el.className='signal '+kind;el.innerHTML=`<span class="dot" style="background:var(--${kind==='buy'?'green':kind==='sell'?'red':'yellow'})"></span><span>${kind==='buy'?'BUY':kind==='sell'?'SELL':'WAIT'}</span>`;$('signalText').textContent=msg}
+function draw(a){const cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);if(!a.length)return;const data=a.slice(-120),min=Math.min(...data.map(x=>x.c)),max=Math.max(...data.map(x=>x.c)),pad=(max-min)*.12||1;ctx.strokeStyle='#26344f';ctx.lineWidth=1;for(let i=1;i<5;i++){let y=i*h/5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}ctx.beginPath();data.forEach((x,i)=>{let px=i/(data.length-1)*w,py=h-((x.c-(min-pad))/(max-min+2*pad))*h;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)});ctx.strokeStyle='#77a9ff';ctx.lineWidth=2.5;ctx.stroke()}
+async function update(){
+ if(busy)return;busy=true;
+ try{
+  const s=$('symbol').value;
+  const [a,t]=await Promise.all([candles(s,'1m',300),api(`/api/v3/ticker/24hr?symbol=${s}`)]);
+  const a5=analyze(aggregate(a,5)),a15=analyze(aggregate(a,15)),a1=analyze(a);
+  if(!a1||!a5||!a15)throw Error('Недостаточно свечей для анализа');
+  latest={symbol:s,a,a1,a5,a15};
+  const price=a.at(-1).c,chg=+t.priceChangePercent;
+  $('chartTitle').textContent=s+' · 1m';$('price').textContent=fmt(price,price<1?6:2);
+  $('change').textContent=`24ч: ${chg>=0?'+':''}${fmt(chg)}%`; $('change').className=chg>=0?'positive':'negative';
+  $('updated').textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU');draw(a);
+  $('rsi').textContent=fmt(a1.r);$('atr').textContent=fmt(a1.at,price<1?6:3);
+  $('emas').textContent=fmt(a1.e9,price<1?6:2)+' / '+fmt(a1.e21,price<1?6:2);
+  $('vol').textContent=fmt(a1.last.v/a1.avg,2)+'x';
+  $('trend1').textContent='1m: '+a1.trend;$('trend5').textContent='5m: '+a5.trend;$('trend15').textContent='15m: '+a15.trend;
+  let side='WAIT',reason='Нет согласованного направления на 1m, 5m и 15m.';
+  if(a1.up>=6&&a5.trend==='UP'&&a15.trend==='UP'&&a1.r>=52&&a1.r<=68){side='BUY';reason=`Бычьи условия ${a1.up}/8; подтверждение тренда на 5m и 15m.`}
+  else if(a1.down>=6&&a5.trend==='DOWN'&&a15.trend==='DOWN'&&a1.r>=32&&a1.r<=48){side='SELL';reason=`Медвежьи условия ${a1.down}/8; подтверждение тренда на 5m и 15m.`}
+  setSignal(side==='BUY'?'buy':side==='SELL'?'sell':'wait',reason);
+  const sl=side==='BUY'?price-1.5*a1.at:side==='SELL'?price+1.5*a1.at:NaN;
+  const tp=side==='BUY'?price+2*a1.at:side==='SELL'?price-2*a1.at:NaN;
+  $('entry').textContent='Цена: '+fmt(price,price<1?6:2);$('sl').textContent='Уровень SL: '+fmt(sl,price<1?6:2);$('tp').textContent='Уровень TP: '+fmt(tp,price<1?6:2);
+  $('connection').textContent='● Binance API подключён';$('connection').style.color='var(--green)';
+ }catch(e){$('connection').textContent='Ошибка данных';$('connection').style.color='var(--red)';$('signalText').textContent=e.message}
+ finally{busy=false}
 }
-
-function btAnalyzeAt(p, i) {
-  if (i < 54) return null;
-
-  const candles = p.candles;
-  const price = p.c[i];
-
-  let gain = 0;
-  let loss = 0;
-
-  for (let j = i - 13; j <= i; j++) {
-    const d = p.c[j] - p.c[j - 1];
-    if (d > 0) gain += d;
-    else loss -= d;
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function loadHistory(symbol,days,onProgress){
+ const end=Date.now(),start=end-days*86400000;let cursor=start,out=[];
+ while(cursor<end){const batch=await api(`/api/v3/klines?symbol=${symbol}&interval=1m&startTime=${cursor}&endTime=${end}&limit=1000`);if(!batch.length)break;const parsed=batch.map(parseK);out.push(...parsed);cursor=parsed.at(-1).t+60000;onProgress(out.length);if(batch.length<1000)break;await sleep(90)}
+ return out.filter(x=>x.t<end);
+}
+function backtestSignals(history,feePct,slipPct){
+ const fee=feePct/100,slip=slipPct/100;
+ const a5=aggregate(history,5),a15=aggregate(history,15);
+ let p5=0,p15=0,pos=null,equity=1000,peak=1000,maxDD=0,signalWas=null,trades=[];
+ const s1=analyzeAll(history),s5=analyzeAll(a5),s15=analyzeAll(a15);
+ const close=(raw,reason,time)=>{const exit=raw*(1-slip),net=pos.qty*exit*(1-fee),pnl=net-pos.start;equity=net;trades.push({entry:pos.time,exit:time,side:pos.side,reason,pnl});pos=null};
+ for(let i=100;i<history.length-1;i++){
+  const bar=history[i];
+  while(p5+1<a5.length&&a5[p5+1].t+5*60000<=bar.t)p5++;
+  while(p15+1<a15.length&&a15[p15+1].t+15*60000<=bar.t)p15++;
+  if(pos){
+   const stop=pos.side==='BUY'?bar.l<=pos.sl:bar.h>=pos.sl;
+   const target=pos.side==='BUY'?bar.h>=pos.tp:bar.l<=pos.tp;
+   if(stop)close(pos.side==='BUY'?Math.min(bar.o,pos.sl):Math.max(bar.o,pos.sl),'SL',bar.t);
+   else if(target)close(pos.tp,'TP',bar.t);
   }
-
-  const r = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
-  const mac = p.macLine[i];
-  const sig = p.macSignal[i];
-
-  let volumeAverage = 0;
-  for (let j = i - 10; j < i; j++) {
-    volumeAverage += candles[j].v;
+  if(pos){const mark=pos.qty*bar.c;const marked=equity+(mark-pos.qty*pos.entry);peak=Math.max(peak,marked);maxDD=Math.max(maxDD,(peak-marked)/peak)}
+  const x1=s1[i],x5=s5[p5],x15=s15[p15];
+  if(!x1||!x5||!x15)continue;
+  let sig=null;
+  if(x1.up>=6&&x5.trend==='UP'&&x15.trend==='UP'&&x1.r>=52&&x1.r<=68)sig='BUY';
+  else if(x1.down>=6&&x5.trend==='DOWN'&&x15.trend==='DOWN'&&x1.r>=32&&x1.r<=48)sig='SELL';
+  if(sig&&sig!==signalWas&&!pos&&equity>0){
+   const entry=history[i+1].o*(1+slip),qty=equity/(entry*(1+fee)),risk=1.5*x1.at,reward=2*x1.at;
+   pos={side:sig,entry,qty,start:equity,time:history[i+1].t,sl:sig==='BUY'?entry-risk:entry+risk,tp:sig==='BUY'?entry+reward:entry-reward};
   }
-  volumeAverage /= 10;
-
-  let pv = 0;
-  let volume = 0;
-
-  for (let j = Math.max(0, i - 19); j <= i; j++) {
-    const x = candles[j];
-    pv += ((x.h + x.l + x.c) / 3) * x.v;
-    volume += x.v;
-  }
-
-  const vwap = pv / (volume || 1);
-  const previous = p.c[i - 1];
-  const volumeAboveAverage = candles[i].v > volumeAverage;
-
-  const bullChecks = [
-    p.e9[i] > p.e21[i],
-    p.e21[i] > p.e50[i],
-    price > vwap,
-    mac > sig,
-    r > 52 && r < 72,
-    r > 50,
-    price > previous,
-    volumeAboveAverage && price > previous
-  ];
-
-  const bearChecks = [
-    p.e9[i] < p.e21[i],
-    p.e21[i] < p.e50[i],
-    price < vwap,
-    mac < sig,
-    r < 48 && r > 28,
-    r < 50,
-    price < previous,
-    volumeAboveAverage && price < previous
-  ];
-
-  const up = bullChecks.filter(Boolean).length;
-  const down = bearChecks.filter(Boolean).length;
-
-  let trend = 'SIDE';
-
-  if (up >= 5 && up > down) trend = 'UP';
-  else if (down >= 5 && down > up) trend = 'DOWN';
-
-  return {
-  up,
-  down,
-  trend,
-  rsi: r,
-  ema9: p.e9[i],
-  ema21: p.e21[i],
-  ema50: p.e50[i]
-};
+  signalWas=sig;
+ }
+ if(pos)close(history.at(-1).c,'END',history.at(-1).t);
+ const wins=trades.filter(x=>x.pnl>0).length,losses=trades.filter(x=>x.pnl<=0).length;
+ return {trades,wins,losses,equity,maxDD};
 }
-
-async function runBacktest() {
-  const button = $('runBacktest');
-
-  try {
-    const ids = [
-      'runBacktest','symbol','btDays','btFee','btSlip',
-      'btTP','btSL','btStatus','btTrades','btWin',
-      'btPnl','btDD','btDetails'
-    ];
-
-    for (const id of ids) {
-      if (!$(id)) throw Error('Не найден элемент: ' + id);
-    }
-
-    button.disabled = true;
-
-    const symbol = $('symbol').value;
-    const days = Math.min(90, Math.max(1, Number($('btDays').value)));
-    const fee = Number($('btFee').value) / 100;
-    const slip = Number($('btSlip').value) / 100;
-    const tp = Number($('btTP').value) / 100;
-    const sl = Number($('btSL').value) / 100;
-
-    if (![fee, slip, tp, sl].every(Number.isFinite) ||
-        fee < 0 || slip < 0 || tp <= 0 || sl <= 0) {
-      throw Error('Проверь параметры комиссии, проскальзывания, TP и SL.');
-    }
-
-    $('btStatus').textContent = 'Загрузка исторических свечей 1m…';
-
-    const now = Date.now();
-    const start = Math.floor((now - days * 86400000) / 60000) * 60000;
-    let cursor = start;
-    const raw = [];
-
-    // Binance возвращает максимум 1000 свечей за запрос.
-    while (cursor < now) {
-      const url = `/api/v3/klines?symbol=${symbol}&interval=1m&startTime=${cursor}&endTime=${now - 1}&limit=1000`;
-      const page = await get(url);
-
-      if (!page.length) break;
-
-      raw.push(...page.filter(k => Number(k[6]) < now));
-
-      const next = Number(page[page.length - 1][0]) + 60000;
-      if (next <= cursor) break;
-      cursor = next;
-
-      $('btStatus').textContent =
-        `Загружено свечей: ${raw.length}. Получение истории…`;
-
-      if (page.length < 1000) break;
-
-      await new Promise(resolve => setTimeout(resolve, 80));
-    }
-
-    const candles = raw
-      .filter(k => Number(k[0]) >= start && Number(k[6]) < now)
-      .map(k => ({
-        t: Number(k[0]),
-        o: +k[1],
-        h: +k[2],
-        l: +k[3],
-        c: +k[4],
-        v: +k[5]
-      }));
-
-    if (candles.length < 1000) {
-      throw Error('Недостаточно исторических свечей для теста.');
-    }
-
-    const five = btAggregate(candles, 5);
-    const fifteen = btAggregate(candles, 15);
-
-    if (five.length < 55 || fifteen.length < 55) {
-      throw Error('Недостаточно данных для подтверждения 5m и 15m.');
-    }
-
-    $('btStatus').textContent = 'Расчёт индикаторов и исторических сигналов…';
-
-    const p1 = btPrepare(candles);
-    const p5 = btPrepare(five);
-    const p15 = btPrepare(fifteen);
-
-   let pointer5 = 0;
-let pointer15 = 0;
-let pending = null;
-let position = null;
-let lastSignal = null;
-
-let equity = 1000;
-    let peak = 1000;
-    let maxDD = 0;
-
-    const trades = [];
-
-    function closePosition(rawPrice, reason, time) {
-      if (!position) return;
-
-      const exitPrice = rawPrice * (1 - slip);
-      const net = position.qty * exitPrice * (1 - fee);
-      const pnl = net - position.startEquity;
-
-      equity = net;
-
-      trades.push({
-        pnl,
-        reason,
-        entry: position.entryTime,
-        exit: time
-      });
-
-      position = null;
-    }
-
-    for (let i = 54; i < candles.length; i++) {
-      const bar = candles[i];
-
-      // Исполняем сигнал предыдущей закрытой свечи
-      // только на открытии следующей свечи.
-      if (pending === 'SELL' && position) {
-        closePosition(bar.o, 'SELL', bar.t);
-      } else if (pending === 'BUY' && !position && equity > 0) {
-        const entryPrice = bar.o * (1 + slip);
-        const qty = equity / (entryPrice * (1 + fee));
-
-        position = {
-          qty,
-          entryPrice,
-          startEquity: equity,
-          entryTime: bar.t,
-          tp: entryPrice * (1 + tp),
-          sl: entryPrice * (1 - sl)
-        };
-      }
-
-      pending = null;
-
-      // Проверяем TP и SL по текущей свече.
-      if (position) {
-        const stopHit = bar.l <= position.sl;
-        const targetHit = bar.h >= position.tp;
-
-        // Если задеты оба уровня, консервативно считаем SL первым.
-        if (stopHit) {
-          const exit = Math.min(bar.o, position.sl);
-          closePosition(exit, 'SL', bar.t);
-        } else if (targetHit) {
-          closePosition(position.tp, 'TP', bar.t);
-        }
-      }
-
-      // Оценка просадки с учётом открытой позиции.
-      let markedEquity = equity;
-
-      if (position) {
-        markedEquity =
-          position.qty * bar.c * (1 - slip) * (1 - fee);
-      }
-
-      peak = Math.max(peak, markedEquity);
-
-      const dd = peak > 0
-        ? (peak - markedEquity) / peak * 100
-        : 0;
-
-      maxDD = Math.max(maxDD, dd);
-
-      // Находим последние полностью закрытые 5m и 15m свечи.
-      const closeTime = bar.t + 60000;
-
-      while (
-        pointer5 < five.length &&
-        five[pointer5].t + 300000 <= closeTime
-      ) pointer5++;
-
-      while (
-        pointer15 < fifteen.length &&
-        fifteen[pointer15].t + 900000 <= closeTime
-      ) pointer15++;
-
-      const a = btAnalyzeAt(p1, i);
-      const a5 = btAnalyzeAt(p5, pointer5 - 1);
-      const a15 = btAnalyzeAt(p15, pointer15 - 1);
-
-      if (a && a5 && a15) {
-let currentSignal = null;
-
-if (
-  a.up >= 7 &&
-  a5.trend === 'UP' &&
-  a15.trend === 'UP' &&
-  a.rsi >= 55 &&
-  a.rsi <= 68 &&
-  a.ema9 > a.ema21 &&
-  a.ema21 > a.ema50
-) {
-  currentSignal = 'BUY';
-} else if (
-  a.down >= 7 &&
-  a5.trend === 'DOWN' &&
-  a15.trend === 'DOWN' &&
-  a.rsi <= 45 &&
-  a.rsi >= 32 &&
-  a.ema9 < a.ema21 &&
-  a.ema21 < a.ema50
-) {
-  currentSignal = 'SELL';
+async function runBacktest(){
+ const btns=[$('runBacktest'),$('runBacktest2')];btns.forEach(b=>b.disabled=true);
+ $('btStatus').textContent='Загружаю исторические свечи…';$('btRows').innerHTML='';
+ try{
+  const days=+$('btDays').value,fee=+$('btFee').value,slip=+$('btSlip').value;
+  if(!Number.isFinite(fee)||!Number.isFinite(slip)||fee<0||slip<0)throw Error('Проверь комиссию и проскальзывание.');
+  const s=$('symbol').value,h=await loadHistory(s,days,n=>$('btStatus').textContent=`Загружено свечей: ${n.toLocaleString('ru-RU')}…`);
+  if(h.length<1000)throw Error('Недостаточно исторических данных.');
+  $('btStatus').textContent='Рассчитываю сделки…';
+  const r=backtestSignals(h,fee,slip),pnl=r.equity-1000,wr=r.trades.length?r.wins/r.trades.length*100:0;
+  $('btTrades').textContent=r.trades.length;$('btWin').textContent=fmt(wr)+'%';
+  $('btPnl').textContent=fmt(pnl)+' USDT';$('btPnl').className=pnl>=0?'positive':'negative';
+  $('btDD').textContent=fmt(r.maxDD*100)+'%';$('btEnd').textContent=fmt(r.equity)+' USDT';
+  $('btStatus').textContent=`Готово: ${s}, ${h.length.toLocaleString('ru-RU')} свечей, ${days} дней. TP/SL: ${r.trades.filter(x=>x.reason==='TP').length}/${r.trades.filter(x=>x.reason==='SL').length}.`;
+  $('btRows').innerHTML=r.trades.slice(-100).reverse().map(x=>`<tr><td>${new Date(x.entry).toLocaleString('ru-RU')}</td><td>${new Date(x.exit).toLocaleString('ru-RU')}</td><td>${x.side}</td><td>${x.reason}</td><td class="${x.pnl>=0?'positive':'negative'}">${fmt(x.pnl)} USDT</td></tr>`).join('')||'<tr><td colspan="5">Сделок нет.</td></tr>';
+ }catch(e){$('btStatus').textContent='Ошибка Backtest: '+e.message}
+ finally{btns.forEach(b=>b.disabled=false)}
 }
-
-if (currentSignal && currentSignal !== lastSignal) {
-  pending = currentSignal;
-}
-
-lastSignal = currentSignal; 
-        }
-      }
-    
-
-    // Закрываем оставшуюся позицию по последней цене истории.
-    if (position) {
-      const last = candles[candles.length - 1];
-      closePosition(last.c, 'END', last.t);
-    }
-
-    const wins = trades.filter(t => t.pnl > 0).length;
-    const winRate = trades.length ? wins / trades.length * 100 : 0;
-    const pnl = equity - 1000;
-    const pnlPercent = pnl / 1000 * 100;
-
-    $('btTrades').textContent = trades.length;
-    $('btWin').textContent =
-      trades.length ? winRate.toFixed(2) + '%' : '—';
-
-    $('btPnl').textContent =
-      `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT (${pnlPercent.toFixed(2)}%)`;
-
-    $('btDD').textContent = maxDD.toFixed(2) + '%';
-
-    const tpCount = trades.filter(t => t.reason === 'TP').length;
-    const slCount = trades.filter(t => t.reason === 'SL').length;
-    const sellCount = trades.filter(t => t.reason === 'SELL').length;
-    const endCount = trades.filter(t => t.reason === 'END').length;
-
-    $('btDetails').textContent =
-      `Пара: ${symbol}. История: ${days} дней. ` +
-      `Свечей 1m: ${candles.length}. ` +
-      `TP: ${tpCount}, SL: ${slCount}, выход SELL: ${sellCount}, ` +
-      `закрытие в конце теста: ${endCount}. ` +
-      `Начальный капитал: 1000 USDT. Конечный капитал: ` +
-      `${equity.toFixed(2)} USDT. ` +
-      `Комиссия: ${fee * 100}% за сторону. ` +
-`Проскальзывание: ${slip * 100}% за сторону.`;
-
-    $('btStatus').textContent =
-      'Backtest завершён. Это историческая симуляция, не прогноз прибыли.';
-
-  } catch (e) {
-    $('btStatus').textContent = 'Ошибка Backtest: ' + e.message;
-  } finally {
-    button.disabled = false;
-  }
-}
-
- async function loadSelected(){let sym=$('symbol').value,interval=$('interval').value;state.symbol=sym;state.interval=interval;$('pairStatus').textContent=`Выбранная пара: ${sym}`;$('chartTitle').textContent=`${sym} · ${interval}`;setStatus(`Загрузка ${sym}…`);
-try{let [ks,t,b,k5,k15]=await Promise.all([get(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=120`),get(`/api/v3/ticker/price?symbol=${sym}`),get(`/api/v3/ticker/bookTicker?symbol=${sym}`),get(`/api/v3/klines?symbol=${sym}&interval=5m&limit=100`),get(`/api/v3/klines?symbol=${sym}&interval=15m&limit=100`)]);if(sym!==$('symbol').value)return;
-state.klines=closed(ks);state.ticker=t;state.book=b;let a=analyze(state.klines),a5=analyze(closed(k5)),a15=analyze(closed(k15));$('price').textContent=fmt(+t.price);let spr=(+b.askPrice-(+b.bidPrice))/(+b.askPrice)*100;$('spread').textContent=spr.toFixed(4)+'%';$('rsi').textContent=a? a.r.toFixed(1):'—';$('score').textContent=a?
-  (a.down>a.up ? `SELL ${a.down}/8` :
-   a.up>a.down ? `BUY ${a.up}/8` :
-   `NEUTRAL ${a.up}/8`):'—';$('trend1').textContent=a?.trend||'—';$('trend5').textContent=a5?.trend||'—';$('trend15').textContent=a15?.trend||'—';$('macd').textContent=a?(a.mac>0?'Положительный':'Отрицательный'):'—';
-let decision = 'WAIT';
-let reason = 'Недостаточно согласованных условий';
-
-if (a && a5 && a15) {
-  if (a.up >= 6 && a5.trend === 'UP' && a15.trend === 'UP') {
-    decision = 'BUY';
-    reason = 'Бычьи условия подтверждены на трёх таймфреймах';
-  } else if (a.down >= 6 && a5.trend === 'DOWN' && a15.trend === 'DOWN') {
-    decision = 'SELL';
-    reason = 'Медвежьи условия подтверждены на трёх таймфреймах';
-  } else {
-    reason = 'Нет подтверждения на 5m и 15m';
-  }
-}
-
-$('decision').textContent = decision;
-$('decision').className = 'signal ' + decision.toLowerCase();
-$('reason').textContent = reason;
-
-let confirmed = decision === 'BUY' ? (a?.up ?? 0) :
-                decision === 'SELL' ? (a?.down ?? 0) : 0;
-
-let strength = confirmed >= 6 ? 'Сильный' :
-               confirmed >= 4 ? 'Средний' : 'Слабый';
-
-let aligned = !!(a && a5 && a15 &&
-  a.trend !== 'SIDE' &&
-  a.trend === a5.trend &&
-  a5.trend === a15.trend);
-
-$('strength').innerHTML = `
-  <b>${decision === 'WAIT' ? 'Нет подтверждённого сигнала' : strength}</b><br>
-  Подтверждено факторов: ${decision === 'WAIT' ? '—' : confirmed + ' из 8'}<br>
-  Совпадение трендов 1m / 5m / 15m: ${aligned ? 'Да' : 'Нет'}
-`;
-$('factors').innerHTML=a?
-`Бычьи факторы BUY: <b>${a.up} из 8</b><br>
-Медвежьи факторы SELL: <b>${a.down} из 8</b><br>
-EMA 9/21/50: ${a.checks[0]&&a.checks[1]?'бычий':'неполное совпадение'}<br>
-Цена / VWAP: ${a.checks[2]?'выше':'ниже'}<br>
-MACD: ${a.mac>0?'положительный':'отрицательный'}<br>
-Объём: ${a.checks[7]?'выше среднего':'не выше среднего'}`
-:'Недостаточно свечей';$('risk').textContent=a?`Ориентир ATR и стоп-уровень не рассчитаны в этой облегчённой версии. Цена последней закрытой свечи: ${fmt(a.price)}.`:'Уровни риска появятся после анализа.';draw(state.klines);$('updated').textContent='Обновлено '+new Date().toLocaleTimeString();setStatus(`Данные ${sym} получены · ${new Date().toLocaleTimeString()}`,'ok');
-let key=sym+decision+state.klines.at(-1)?.t;if(decision!=='WAIT'&&key!==state.lastLogged){state.lastLogged=key;addJournal(sym,decision,a?.up,+t.price)}
-}catch(e){setStatus(`Ошибка загрузки ${sym}: ${e.message}`,'bad');$('reason').textContent='Нет актуальных данных. Сигнал не использовать.';$('decision').textContent='WAIT';$('decision').className='signal wait';}}
-function addJournal(sym,d,s,p){let body=$('journal');if(body.textContent.includes('Пока нет'))body.innerHTML='';let tr=document.createElement('tr');[new Date().toLocaleTimeString(),sym,d,`${s}/8`,fmt(p)].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.prepend(tr)}
-async function scan(){if(state.busy)return;state.busy=true;$('scanStatus').textContent='Сканирование ликвидных USDT-пар…';try{let [tick,books,info]=await Promise.all([get('/api/v3/ticker/24hr'),get('/api/v3/ticker/bookTicker'),get('/api/v3/exchangeInfo')]);let tradable=new Set(info.symbols.filter(s=>s.status==='TRADING'&&s.isSpotTradingAllowed&&s.quoteAsset==='USDT').map(s=>s.symbol));let bm=new Map(books.map(b=>[b.symbol,b]));let min=+$('minVol').value,max=+$('maxSpread').value;let candidates=tick.filter(t=>tradable.has(t.symbol)&&+t.quoteVolume>=min).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,60);let rows=[];for(let t of candidates){let b=bm.get(t.symbol);if(!b||!+b.askPrice||!+b.bidPrice)continue;let sp=(+b.askPrice- +b.bidPrice)/(+b.askPrice)*100;if(sp>max)continue;rows.push({sym:t.symbol,price:+t.lastPrice,vol:+t.quoteVolume,sp})}rows=rows.slice(0,20);let html='';for(let r of rows){let sig='WAIT',score='—';if(r.sym===state.symbol){let a=analyze(state.klines);if(a){score=`${a.up}/8`;if(a.up>=6)sig='BUY';else if(a.down>=6)sig='SELL'}}html+=`<tr class="${r.sym===state.symbol?'selected':''}" data-sym="${r.sym}"><td>${r.sym}</td><td>${fmt(r.price)}</td><td>${(r.vol/1e6).toFixed(1)}M</td><td>${r.sp.toFixed(4)}%</td><td class="${sig.toLowerCase()}">${sig}</td><td>${score}</td></tr>`}
-$('scanRows').innerHTML=html||'<tr><td colspan="6">Нет пар, подходящих под фильтры.</td></tr>';$('scanRows').querySelectorAll('tr[data-sym]').forEach(tr=>tr.addEventListener('click',()=>{$('symbol').value=tr.dataset.sym;loadSelected()}));$('scanStatus').textContent=`Найдено пар: ${rows.length}. Нажмите строку, чтобы открыть пару.`}catch(e){$('scanStatus').textContent='Ошибка сканера: '+e.message}finally{state.busy=false}}
-$('runBacktest').addEventListener('click', () => {
-  $('btStatus').textContent = 'Кнопка нажата. Запускаю Backtest…';
-  runBacktest();
-});
- $('symbol').addEventListener('change',loadSelected);$('interval').addEventListener('change',loadSelected);$('refresh').addEventListener('click',loadSelected);$('scan').addEventListener('click',scan);
-loadSelected();scan();setInterval(()=>{loadSelected()},15000);setInterval(()=>{scan()},120000);
-})();
+$('refreshNow').addEventListener('click',update);
+$('symbol').addEventListener('change',update);
+$('refresh').addEventListener('change',()=>{clearInterval(refreshTimer);refreshTimer=setInterval(update,+$('refresh').value*1000)});
+$('runBacktest').addEventListener('click',runBacktest);$('runBacktest2').addEventListener('click',runBacktest);
+update();refreshTimer=setInterval(update,+$('refresh').value*1000);
 </script>
 </body></html>
