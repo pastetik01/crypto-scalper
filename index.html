@@ -96,23 +96,41 @@ function draw(candles){let cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv
 async function loadSelected(){let sym=$('symbol').value,interval=$('interval').value;state.symbol=sym;state.interval=interval;$('pairStatus').textContent=`Выбранная пара: ${sym}`;$('chartTitle').textContent=`${sym} · ${interval}`;setStatus(`Загрузка ${sym}…`);
 try{let [ks,t,b,k5,k15]=await Promise.all([get(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=120`),get(`/api/v3/ticker/price?symbol=${sym}`),get(`/api/v3/ticker/bookTicker?symbol=${sym}`),get(`/api/v3/klines?symbol=${sym}&interval=5m&limit=100`),get(`/api/v3/klines?symbol=${sym}&interval=15m&limit=100`)]);if(sym!==$('symbol').value)return;
 state.klines=closed(ks);state.ticker=t;state.book=b;let a=analyze(state.klines),a5=analyze(closed(k5)),a15=analyze(closed(k15));$('price').textContent=fmt(+t.price);let spr=(+b.askPrice-(+b.bidPrice))/(+b.askPrice)*100;$('spread').textContent=spr.toFixed(4)+'%';$('rsi').textContent=a? a.r.toFixed(1):'—';$('score').textContent=a?`${a.up}/8`:'—';$('trend1').textContent=a?.trend||'—';$('trend5').textContent=a5?.trend||'—';$('trend15').textContent=a15?.trend||'—';$('macd').textContent=a?(a.mac>0?'Положительный':'Отрицательный'):'—';
+let decision = 'WAIT';
+let reason = 'Недостаточно согласованных условий';
+
+if (a && a5 && a15) {
+  if (a.up >= 6 && a5.trend === 'UP' && a15.trend === 'UP') {
+    decision = 'BUY';
+    reason = 'Бычьи условия подтверждены на трёх таймфреймах';
+  } else if (a.down >= 6 && a5.trend === 'DOWN' && a15.trend === 'DOWN') {
+    decision = 'SELL';
+    reason = 'Медвежьи условия подтверждены на трёх таймфреймах';
+  } else {
+    reason = 'Нет подтверждения на 5m и 15m';
+  }
+}
+
+$('decision').textContent = decision;
+$('decision').className = 'signal ' + decision.toLowerCase();
+$('reason').textContent = reason;
+
 let confirmed = decision === 'BUY' ? (a?.up ?? 0) :
                 decision === 'SELL' ? (a?.down ?? 0) : 0;
-    let strength = confirmed >= 6 ? 'Сильный' :
+
+let strength = confirmed >= 6 ? 'Сильный' :
                confirmed >= 4 ? 'Средний' : 'Слабый';
 
 let aligned = !!(a && a5 && a15 &&
-              a.trend !== 'SIDE' &&
-              a.trend === a5.trend &&
-              a5.trend === a15.trend);
+  a.trend !== 'SIDE' &&
+  a.trend === a5.trend &&
+  a5.trend === a15.trend);
 
 $('strength').innerHTML = `
   <b>${decision === 'WAIT' ? 'Нет подтверждённого сигнала' : strength}</b><br>
   Подтверждено факторов: ${decision === 'WAIT' ? '—' : confirmed + ' из 8'}<br>
-  Совпадение трендов 1m / 5m / 15m:
-  ${aligned ? 'Да' : 'Нет'}
+  Совпадение трендов 1m / 5m / 15m: ${aligned ? 'Да' : 'Нет'}
 `;
-
 $('factors').innerHTML=a?
 `EMA 9/21/50: ${a.checks[0]&&a.checks[1]?'бычий':'неполное совпадение'}<br>
 Цена / VWAP: ${a.checks[2]?'выше':'ниже'}<br>
